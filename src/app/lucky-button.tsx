@@ -19,10 +19,10 @@ export function LuckyButton() {
         if (result) {
           router.push(`/problem/${result.contestId}/${result.index}`);
         } else {
-          setError("No problems are ready yet. Check back soon.");
+          setError("No problems are ready yet");
         }
       } catch {
-        setError("Couldn't pick a problem. Please try again.");
+        setError("Couldn't pick a problem. Try again.");
       }
     });
   }
@@ -31,14 +31,14 @@ export function LuckyButton() {
     <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
-        variant="outline"
+        variant="brand"
         size="lg"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded-full"
+        className="h-10 gap-2 px-4 has-data-[icon=inline-start]:pl-3"
       >
-        <Dices data-icon="inline-start" />
-        {isPending ? "Finding..." : "I'm Feeling Lucky"}
+        <Dices data-icon="inline-start" strokeWidth={1.5} />
+        {isPending ? "Picking a problem…" : "Open a random problem"}
       </Button>
       {error && (
         <output className="text-sm text-muted-foreground">{error}</output>

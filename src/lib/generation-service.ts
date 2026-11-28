@@ -82,20 +82,19 @@ export async function finishGeneration(
         submission.action === "fail" ? submission.reason : null;
       if (submission.action === "complete") {
         const { response, transcriptKey } = submission;
-        if (transcriptKey) {
-          await readTranscript(transcriptKey).catch(
-            (cause: NodeJS.ErrnoException) => {
-              if (cause.code === "ENOENT")
-                throw new GenerationInputError(
-                  "Transcript has not been uploaded",
-                );
-              throw cause;
-            },
-          );
-        }
-        const transcriptUrl = transcriptKey
-          ? new URL(`${TRANSCRIPT_ROUTE}${transcriptKey}`, SITE_URL).href
-          : null;
+        await readTranscript(transcriptKey).catch(
+          (cause: NodeJS.ErrnoException) => {
+            if (cause.code === "ENOENT")
+              throw new GenerationInputError(
+                "Transcript has not been uploaded",
+              );
+            throw cause;
+          },
+        );
+        const transcriptUrl = new URL(
+          `${TRANSCRIPT_ROUTE}${transcriptKey}`,
+          SITE_URL,
+        ).href;
         const audit = { ...response, transcriptUrl };
         const existingUsage = await tx.aiGenerationUsage.findUnique({
           where: { responseId: response.responseId },

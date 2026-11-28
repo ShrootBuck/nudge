@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { searchProblems } from "@/app/actions";
+import { RatingMark } from "@/components/rating-mark";
 import {
   Command,
   CommandDialog,
@@ -17,7 +18,6 @@ import {
   formatProblemId,
   MAX_PROBLEM_INPUT_LENGTH,
 } from "@/lib/codeforces-problem";
-import { cn, ratingTone } from "@/lib/utils";
 
 type SearchResult = {
   id: string;
@@ -102,18 +102,18 @@ export function CommandMenu({
     >
       <Command shouldFilter={false}>
         <CommandInput
-          placeholder="Problem ID, name, or Codeforces URL..."
+          placeholder="Problem ID, name, or Codeforces URL"
           maxLength={MAX_PROBLEM_INPUT_LENGTH}
           value={query}
           onValueChange={setQuery}
         />
         <CommandList aria-busy={status === "loading"}>
           <CommandEmpty aria-live="polite">
-            {status === "idle" && "Start typing to search."}
-            {status === "loading" && "Searching..."}
+            {status === "idle" && "Start typing to search"}
+            {status === "loading" && "Searching…"}
             {status === "success" && (
               <div className="flex flex-col items-center gap-2">
-                <span>No completed problems found.</span>
+                <span>No completed problems found</span>
                 <Link
                   href="/request"
                   onClick={() => setOpen(false)}
@@ -123,7 +123,7 @@ export function CommandMenu({
                 </Link>
               </div>
             )}
-            {status === "error" && "Search failed. Try again."}
+            {status === "error" && "Search failed. Try again"}
           </CommandEmpty>
           {results.length > 0 && (
             <CommandGroup heading="Results">
@@ -134,20 +134,16 @@ export function CommandMenu({
                   aria-label={`${formatProblemId(problem.contestId, problem.index)}: ${problem.name}`}
                   onSelect={() => onSelect(problem)}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className="shrink-0 font-mono text-muted-foreground">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">
                       {formatProblemId(problem.contestId, problem.index)}
                     </span>
                     <span className="min-w-0 truncate">{problem.name}</span>
                     {problem.rating !== null && (
-                      <span
-                        className={cn(
-                          "ml-auto inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold",
-                          ratingTone(problem.rating),
-                        )}
-                      >
-                        {problem.rating}
-                      </span>
+                      <RatingMark
+                        rating={problem.rating}
+                        className="ml-auto shrink-0"
+                      />
                     )}
                   </div>
                 </CommandItem>

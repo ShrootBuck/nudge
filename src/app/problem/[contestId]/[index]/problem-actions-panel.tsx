@@ -1,20 +1,14 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Check,
-  FileJson,
-  Flag,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpRight, Check, FileJson, Flag, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
+import { RatingMark } from "@/components/rating-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatProblemId } from "@/lib/codeforces-problem";
-import { cfProblemUrl, cn, ratingTone } from "@/lib/utils";
+import { cfProblemUrl, cn } from "@/lib/utils";
 import {
   regenerateProblemContent,
   reportProblem,
@@ -36,8 +30,6 @@ export function ProblemMetaRow({
   hasContent: boolean;
 }) {
   const cfUrl = cfProblemUrl(problem.contestId, problem.index);
-  const review = reviewState(problem.reviewStatus);
-  const ReviewIcon = review.icon;
 
   return (
     <>
@@ -45,27 +37,15 @@ export function ProblemMetaRow({
         href={cfUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-border/70 bg-background/80 px-3 py-1.5 font-mono text-sm text-muted-foreground shadow-sm transition hover:text-foreground"
+        className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         {formatProblemId(problem.contestId, problem.index)}
       </a>
 
-      <span
-        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium ${review.badgeClassName}`}
-      >
-        <ReviewIcon className="size-3.5" />
-        {review.label}
-      </span>
-
-      <span
-        className={`inline-flex items-center rounded-full border px-3 py-1.5 font-mono text-xs font-semibold ${ratingTone(problem.rating)}`}
-      >
-        {problem.rating ?? "unrated"}
-      </span>
+      <RatingMark rating={problem.rating} />
 
       {hasContent && problem.modelDisplayName && (
-        <span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs text-muted-foreground">
-          <Sparkles className="size-3" />
+        <span className="font-mono text-xs text-muted-foreground">
           {problem.modelDisplayName}
         </span>
       )}
@@ -73,10 +53,10 @@ export function ProblemMetaRow({
       {problem.transcriptDownloadUrl && (
         <a
           href={problem.transcriptDownloadUrl}
-          className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground/40"
           title="Download the raw generation transcript"
         >
-          <FileJson className="size-3" />
+          <FileJson className="size-3.5" strokeWidth={1.5} />
           Transcript
         </a>
       )}
@@ -94,19 +74,19 @@ export function ProblemFooterLinks({
   const cfUrl = cfProblemUrl(contestId, index);
 
   return (
-    <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <a
         href={cfUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowUpRight className="size-4" />
+        <ArrowUpRight className="size-4" strokeWidth={1.5} />
         View on Codeforces
       </a>
       <Link
         href="/"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         Back to the list
       </Link>
@@ -143,53 +123,42 @@ export function ReportSection({ problemId }: { problemId: string }) {
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-[1.25rem] border bg-card/75 shadow-sm transition duration-200 sm:rounded-[1.75rem]",
-        open
-          ? "border-amber-500/20"
-          : "border-border/60 hover:border-foreground/10",
-      )}
-    >
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left sm:gap-4 sm:px-6 sm:py-4"
+        className="flex w-full cursor-pointer items-start gap-3 p-4 text-left transition-colors hover:bg-foreground/[0.03] sm:p-5"
       >
-        <span className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/80 text-muted-foreground shadow-sm sm:size-10 sm:rounded-2xl">
-            <Flag className="size-4" />
-          </span>
-
-          <span className="min-w-0">
-            <span className="block text-base font-semibold tracking-tight">
-              Report an issue
-            </span>
-            <span className="mt-0.5 block text-sm text-muted-foreground">
-              Something wrong with the hints, editorial, or solution? Let us
-              know.
-            </span>
+        <Flag
+          className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+          strokeWidth={1.5}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-medium">Report an issue</span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Something wrong with the hints, editorial, or solution
           </span>
         </span>
-
-        <ChevronIcon open={open} />
+        <span className="mt-0.5">
+          <ChevronIcon open={open} />
+        </span>
       </button>
 
       <AnimatedCollapse open={open} id={panelId}>
-        <div className="border-t border-border/60 px-4 pb-4 pt-4 sm:px-6 sm:pb-5">
+        <div className="border-t border-border p-4 sm:p-5">
           {submitted ? (
-            <output className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-200">
-              <Check className="size-4 shrink-0" />
-              Thanks for the report — we&apos;ll take a look.
+            <output className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+              <Check className="size-4 shrink-0" strokeWidth={1.5} />
+              Thanks for the report. We&apos;ll take a look.
             </output>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>
                 <label
                   htmlFor="report-reason"
-                  className="mb-2 block text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase"
+                  className="mb-2 block text-sm font-medium"
                 >
                   What&apos;s wrong?
                 </label>
@@ -197,30 +166,26 @@ export function ReportSection({ problemId }: { problemId: string }) {
                   id="report-reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. The solution gives WA on test 3, hint 2 spoils the full approach..."
+                  placeholder="The solution gets WA on test 3, hint 2 gives away the whole approach"
                   rows={3}
                   maxLength={1000}
-                  className="w-full resize-none rounded-xl border border-input bg-background/65 px-4 py-3 text-base shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:text-sm"
+                  className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:text-sm"
                 />
               </div>
 
               <div className="flex items-center gap-3">
                 <Button
                   type="submit"
-                  size="sm"
-                  variant="outline"
+                  size="lg"
                   disabled={isPending || !reason.trim()}
-                  className="h-10 rounded-xl border-amber-500/25 bg-amber-500/10 px-4 text-amber-800 shadow-sm hover:bg-amber-500/15 hover:text-amber-900 disabled:border-amber-500/10 disabled:bg-amber-500/10 disabled:text-amber-800/55 dark:text-amber-200 dark:hover:text-amber-100 dark:disabled:text-amber-200/55"
+                  className="px-4"
                 >
-                  {isPending ? "Submitting..." : "Submit report"}
+                  {isPending ? "Sending…" : "Send report"}
                 </Button>
               </div>
 
               {error && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200"
-                >
+                <p role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               )}
@@ -339,42 +304,29 @@ export function ReviewSection({
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-[1.25rem] border bg-card/75 shadow-sm transition duration-200 sm:rounded-[1.75rem]",
-        open
-          ? "border-foreground/15"
-          : "border-border/60 hover:border-foreground/10",
-      )}
-    >
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <button
         type="button"
         onClick={toggleReview}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left sm:gap-4 sm:px-6 sm:py-4"
+        className="flex w-full cursor-pointer items-start gap-3 p-4 text-left transition-colors hover:bg-foreground/[0.03] sm:p-5"
       >
-        <span className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/80 text-muted-foreground shadow-sm sm:size-10 sm:rounded-2xl">
-            <ShieldCheck className="size-4" />
+        <ShieldCheck
+          className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+          strokeWidth={1.5}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-medium">
+            Review this problem
           </span>
-
-          <span className="min-w-0">
-            <span className="block text-base font-semibold tracking-tight">
-              Review this problem
-            </span>
-            <span className="mt-0.5 block text-sm text-muted-foreground">
-              Update the review status for this problem
-            </span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Update the review status for this problem
           </span>
         </span>
-
-        <span className="flex items-center gap-3">
+        <span className="mt-0.5 flex items-center gap-3">
           <span
-            className={cn(
-              "hidden items-center rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em] sm:inline-flex",
-              review.badgeClassName,
-            )}
+            className={cn("hidden text-xs sm:inline", review.toneClassName)}
           >
             {review.label}
           </span>
@@ -383,15 +335,15 @@ export function ReviewSection({
       </button>
 
       <AnimatedCollapse open={open} id={panelId}>
-        <div className="border-t border-border/60 px-4 pb-4 pt-4 sm:px-6 sm:pb-5">
+        <div className="border-t border-border p-4 sm:p-5">
           <form
             onSubmit={handleSubmit}
-            className="flex flex-col gap-4 sm:flex-row sm:items-end sm:flex-wrap"
+            className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
           >
             <div className="w-full sm:w-56">
               <label
                 htmlFor="review-password"
-                className="mb-2 block text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase"
+                className="mb-2 block text-sm font-medium"
               >
                 Shared password
               </label>
@@ -411,52 +363,44 @@ export function ReviewSection({
                   }
                 }}
                 placeholder="Review password"
-                className="h-10 rounded-xl border-input bg-background/65 px-4 text-base shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] placeholder:text-muted-foreground md:text-sm"
+                className="h-9 rounded-lg border-input bg-background px-3 text-base placeholder:text-muted-foreground md:text-sm"
               />
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <Button
                 type="submit"
-                size="sm"
-                variant="outline"
+                size="lg"
                 disabled={isPending || !hasPassword}
-                className="h-10 w-full rounded-xl border-emerald-500/25 bg-emerald-500/10 px-4 text-emerald-700 shadow-sm hover:bg-emerald-500/15 hover:text-emerald-800 disabled:border-emerald-500/10 disabled:bg-emerald-500/10 disabled:text-emerald-700/55 sm:w-auto dark:text-emerald-200 dark:hover:text-emerald-100 dark:disabled:text-emerald-200/55"
+                className="w-full px-4 sm:w-auto"
               >
-                {pendingAction === "VERIFIED"
-                  ? "Verifying..."
-                  : "Mark verified"}
+                {pendingAction === "VERIFIED" ? "Verifying…" : "Mark verified"}
               </Button>
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                size="lg"
+                variant="destructive"
                 disabled={isPending || !hasPassword}
-                className="h-10 w-full rounded-xl border-rose-500/25 bg-rose-500/10 px-4 text-rose-700 shadow-sm hover:bg-rose-500/15 hover:text-rose-800 disabled:border-rose-500/10 disabled:bg-rose-500/10 disabled:text-rose-700/55 sm:w-auto dark:text-rose-200 dark:hover:text-rose-100 dark:disabled:text-rose-200/55"
+                className="w-full px-4 sm:w-auto"
                 onClick={() => handleReview("INCORRECT")}
               >
-                {pendingAction === "INCORRECT"
-                  ? "Marking..."
-                  : "Mark incorrect"}
+                {pendingAction === "INCORRECT" ? "Marking…" : "Mark incorrect"}
               </Button>
               <Button
                 type="button"
-                size="sm"
+                size="lg"
                 variant="outline"
                 disabled={isPending || !hasPassword}
-                className="h-10 w-full rounded-xl border-sky-500/25 bg-sky-500/10 px-4 text-sky-700 shadow-sm hover:bg-sky-500/15 hover:text-sky-800 disabled:border-sky-500/10 disabled:bg-sky-500/10 disabled:text-sky-700/55 sm:w-auto dark:text-sky-200 dark:hover:text-sky-100 dark:disabled:text-sky-200/55"
+                className="w-full px-4 sm:w-auto"
                 onClick={handleRegenerate}
               >
-                {pendingAction === "REGENERATE" ? "Queueing..." : "Regenerate"}
+                {pendingAction === "REGENERATE" ? "Queueing…" : "Regenerate"}
               </Button>
             </div>
           </form>
 
           {error && (
-            <p
-              role="alert"
-              className="mt-4 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200"
-            >
+            <p role="alert" className="mt-4 text-sm text-destructive">
               {error}
             </p>
           )}

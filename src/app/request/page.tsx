@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ClipboardList } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -20,8 +20,8 @@ import { requestProblem } from "./actions";
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? "Submitting..." : "Queue Problem"}
+    <Button type="submit" size="lg" disabled={pending} className="w-full">
+      {pending ? "Queueing…" : "Queue problem"}
     </Button>
   );
 }
@@ -33,29 +33,20 @@ export default function RequestPage() {
 
   return (
     <main id="main-content" tabIndex={-1} className="pb-16">
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
-        <section className="relative overflow-hidden rounded-[1.5rem] border border-border/70 bg-card/80 p-5 shadow-[0_28px_70px_-40px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[2rem] sm:p-10">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.12),transparent_32%),radial-gradient(circle_at_85%_15%,rgba(245,158,11,0.16),transparent_28%)]" />
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <header className="py-12 sm:py-16">
+          <h1 className="text-4xl/[1.1] font-medium tracking-[-0.02em] text-balance sm:text-5xl/[1.08]">
+            Request a Codeforces problem
+          </h1>
 
-          <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground shadow-sm">
-              <ClipboardList className="size-3.5" />
-              Request a problem
-            </span>
+          <p className="mt-4 max-w-2xl text-base/7 text-muted-foreground sm:text-lg/8">
+            Enter a Codeforces problem ID or URL. Requests queue up for the next
+            generation run, but there is no guaranteed completion time.
+          </p>
+        </header>
 
-            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Want a specific problem solved?
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-base/7 text-muted-foreground sm:text-lg/8">
-              Enter a Codeforces problem ID or URL. Requests queue up for the
-              next generation run, but there is no guaranteed completion time.
-            </p>
-          </div>
-        </section>
-
-        <section className="mt-8">
-          <div className="rounded-[1.25rem] border border-border/70 bg-card/75 p-5 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[1.75rem] sm:p-8">
+        <section>
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
             <form action={formAction}>
               <FieldGroup>
                 <Field data-invalid={!!currentState?.error}>
@@ -63,7 +54,7 @@ export default function RequestPage() {
                   <Input
                     id="problem"
                     name="problem"
-                    placeholder="e.g. 123A or a Codeforces problem URL"
+                    placeholder="123A or a Codeforces problem URL"
                     maxLength={MAX_PROBLEM_INPUT_LENGTH}
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
@@ -98,7 +89,10 @@ export default function RequestPage() {
                             className="inline-flex items-center gap-2"
                           >
                             Open the problem page
-                            <ArrowUpRight className="size-3.5" />
+                            <ArrowUpRight
+                              className="size-3.5"
+                              strokeWidth={1.5}
+                            />
                           </Link>
                         ) : null}
                       </AlertDescription>
@@ -112,23 +106,22 @@ export default function RequestPage() {
           </div>
         </section>
 
-        <section className="mt-8">
-          <div className="rounded-[1.25rem] border border-border/70 bg-card/75 p-5 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[1.75rem] sm:p-8">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Looking for something else?
-            </h2>
-            <p className="mt-2 text-sm/6 text-muted-foreground">
-              If you have other questions, found a bug, or want to contribute to
-              the project, check out our contact page.
-            </p>
-            <Link
-              href="/contact"
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/70 px-4 py-2 text-sm font-medium transition hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-lg"
-            >
-              Contact Us
-              <ArrowUpRight className="size-3.5 text-muted-foreground" />
-            </Link>
-          </div>
+        <section className="mt-16">
+          <h2 className="text-lg font-medium">Looking for something else?</h2>
+          <p className="mt-2 max-w-2xl text-base/7 text-muted-foreground">
+            If you have other questions, found a bug, or want to contribute to
+            the project, the contact page has the details.
+          </p>
+          <Link
+            href="/contact"
+            className="mt-6 inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted"
+          >
+            Contact
+            <ArrowUpRight
+              className="size-4 text-muted-foreground"
+              strokeWidth={1.5}
+            />
+          </Link>
         </section>
       </div>
     </main>

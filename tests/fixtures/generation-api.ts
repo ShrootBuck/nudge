@@ -75,10 +75,11 @@ const content = {
   editorial: "A complete editorial.",
   solution: '#include <cstdio>\nint main() { std::puts("42"); }',
 };
+const storedTranscriptKey = await storeTranscript(Buffer.from('{"test":true}'));
 const completion = (claimId: string): GenerationCompletion => ({
   action: "complete",
   claimId,
-  transcriptKey: null,
+  transcriptKey: storedTranscriptKey,
   response: {
     outputText: JSON.stringify(content),
     responseId: randomUUID(),
@@ -168,9 +169,7 @@ try {
   submission.transcriptKey = `${"a".repeat(64)}.json`;
   assert.equal((await post(submission)).status, 400);
   assert.equal(await prisma.aiGenerationUsage.count(), 0);
-  submission.transcriptKey = await storeTranscript(
-    Buffer.from('{"test":true}'),
-  );
+  submission.transcriptKey = storedTranscriptKey;
 
   // Force a failure late in the transaction, after the content and usage writes.
   await prisma.$executeRawUnsafe(

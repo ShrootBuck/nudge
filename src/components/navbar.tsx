@@ -32,13 +32,13 @@ function NavigationLinks({
         onClick={onNavigate}
         aria-current={isActive ? "page" : undefined}
         className={cn(
-          "text-sm font-medium transition-colors",
+          "text-sm transition-colors",
           mobile
-            ? "block rounded-xl px-3.5 py-2.5"
-            : "rounded-full px-3.5 py-2",
+            ? "flex h-10 items-center rounded-lg px-3"
+            : "flex h-8 items-center rounded-md px-3",
           isActive
-            ? "bg-foreground/[0.07] text-foreground"
-            : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
+            ? "bg-foreground/[0.06] text-foreground"
+            : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
         )}
       >
         {link.label}
@@ -89,24 +89,22 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
 
   return (
     <header ref={headerRef} className="sticky top-0 z-40 w-full shrink-0">
-      <div className="border-b border-border/50 bg-background/95 backdrop-blur-xl">
+      <div className="border-b border-border/60 bg-background/90 backdrop-blur-md">
         <nav
           aria-label="Main navigation"
-          className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8"
+          className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8"
         >
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 lg:flex-row lg:items-center lg:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
             <Link
               href="/"
               onClick={closeMenu}
               aria-label="Nudge home"
-              className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight transition-opacity hover:opacity-80"
+              className="flex shrink-0 items-center gap-2 text-base font-semibold transition-opacity hover:opacity-80"
             >
-              <BrandMark className="size-7 shrink-0" />
+              <BrandMark className="size-6 shrink-0" />
               Nudge
             </Link>
-            <div className="flex h-5 min-w-0 max-w-full items-center lg:w-64">
-              {currentModel}
-            </div>
+            <div className="flex h-5 min-w-0 items-center">{currentModel}</div>
           </div>
 
           <div className="hidden shrink-0 items-center gap-1 md:flex">
@@ -122,14 +120,14 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
                 closeMenu();
                 setCommandOpen(true);
               }}
-              className="flex h-9 items-center justify-center gap-2 rounded-full border border-border/60 bg-background/60 px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground lg:px-3"
+              className="flex h-8 items-center justify-center gap-2 rounded-md border border-border bg-card px-2 text-sm text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground lg:w-48 lg:justify-start lg:px-2.5"
               aria-label="Search problems"
               aria-haspopup="dialog"
             >
               <Search className="size-4 shrink-0" />
-              <span className="hidden lg:inline-block">Search...</span>
-              <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium xl:flex">
-                <span className="text-xs">⌘</span>K
+              <span className="hidden lg:inline-block">Search</span>
+              <kbd className="pointer-events-none ml-auto hidden h-5 select-none items-center rounded-sm border border-border bg-muted px-1.5 font-sans text-[11px] text-muted-foreground lg:flex">
+                ⌘K
               </kbd>
             </button>
 
@@ -137,7 +135,7 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
               href="https://github.com/ShrootBuck/nudge"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground"
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
             >
               <span className="sr-only">GitHub repository</span>
               <GitHubIcon className="size-4" />
@@ -149,7 +147,7 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-expanded={mobileOpen}
               aria-controls="site-mobile-nav"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground md:hidden"
+              className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-foreground/15 hover:text-foreground md:hidden"
               aria-label="Toggle menu"
             >
               {mobileOpen ? (
@@ -166,7 +164,7 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
         <nav
           id="site-mobile-nav"
           aria-label="Mobile navigation"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border/50 bg-background shadow-lg md:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-border/60 bg-background shadow-sm md:hidden"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 pt-2 pb-4">
             <Suspense

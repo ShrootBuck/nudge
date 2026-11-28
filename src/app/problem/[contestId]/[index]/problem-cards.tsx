@@ -35,7 +35,7 @@ export function ChevronIcon({ open }: { open: boolean }) {
       fill="none"
       aria-hidden="true"
       className={cn(
-        "shrink-0 text-muted-foreground/60 transition-transform duration-300 ease-out",
+        "shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
         open && "rotate-180",
       )}
     >
@@ -50,6 +50,7 @@ export function ChevronIcon({ open }: { open: boolean }) {
   );
 }
 
+/** One rung of the hint ladder. The open rung lights up in the brand color. */
 export function HintCard({
   hint,
   index,
@@ -61,31 +62,32 @@ export function HintCard({
   const panelId = useId();
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-[1.15rem] border bg-card/75 shadow-sm transition duration-200 sm:rounded-[1.4rem]",
-        open
-          ? "border-foreground/15"
-          : "border-border/60 hover:border-foreground/10",
-      )}
-    >
+    <div className={cn("transition-colors", open && "bg-muted/40")}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left sm:gap-4 sm:px-6 sm:py-4"
+        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03] sm:px-5"
       >
-        <span className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/80 font-mono text-sm font-semibold shadow-sm sm:size-10 sm:rounded-2xl">
-            {hint.order}
-          </span>
+        <span
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center rounded-sm font-mono text-xs tabular-nums transition-colors",
+            open
+              ? "bg-brand text-brand-foreground"
+              : "border border-border text-muted-foreground",
+          )}
+        >
+          {hint.order}
+        </span>
 
-          <span className="min-w-0">
-            <span className="block text-base font-semibold tracking-tight">
-              {HINT_LABELS[index] ?? `Hint ${hint.order}`}
-            </span>
-          </span>
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-[15px]",
+            open ? "font-medium text-foreground" : "text-foreground/85",
+          )}
+        >
+          {HINT_LABELS[index] ?? `Hint ${hint.order}`}
         </span>
 
         <ChevronIcon open={open} />
@@ -94,7 +96,7 @@ export function HintCard({
       {open && (
         <div
           id={panelId}
-          className="min-w-0 border-t border-border/60 px-4 pb-4 pt-4 sm:px-6 sm:pb-5"
+          className="animate-in fade-in slide-in-from-top-1 min-w-0 pt-1 pr-4 pb-5 pl-13 duration-200 sm:pr-5 sm:pl-14"
         >
           <ProblemMarkdown html={hint.html} />
         </div>
@@ -104,26 +106,22 @@ export function HintCard({
 }
 
 export function SectionIntro({
-  eyebrow,
   title,
   description,
   icon: Icon,
 }: {
-  eyebrow: string;
   title: string;
   description: string;
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
 }) {
   return (
-    <div className="mb-4 flex min-w-0 items-start gap-3 sm:mb-5 sm:gap-4">
-      <div className="shrink-0 rounded-xl border border-border/60 bg-background/80 p-2.5 text-muted-foreground shadow-sm sm:rounded-2xl sm:p-3">
-        <Icon className="size-5" />
-      </div>
+    <div className="flex min-w-0 items-start gap-3 p-4 sm:p-5">
+      <Icon
+        className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+        strokeWidth={1.5}
+      />
       <div className="min-w-0">
-        <p className="text-xs font-semibold tracking-[0.24em] text-muted-foreground uppercase">
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-base font-medium">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
     </div>
@@ -133,7 +131,6 @@ export function SectionIntro({
 export function CollapsibleSection({
   open,
   onToggle,
-  eyebrow,
   title,
   description,
   icon: Icon,
@@ -141,51 +138,41 @@ export function CollapsibleSection({
 }: {
   open: boolean;
   onToggle: () => void;
-  eyebrow: string;
   title: string;
   description: string;
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   children: React.ReactNode;
 }) {
   const panelId = useId();
 
   return (
-    <section
-      className={cn(
-        "overflow-hidden rounded-[1.25rem] border bg-card/75 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] transition duration-200 sm:rounded-[1.75rem]",
-        open ? "border-foreground/15" : "border-border/70",
-      )}
-    >
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
       <h2>
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-left sm:gap-4 sm:p-6"
+          className="flex w-full cursor-pointer items-start gap-3 p-4 text-left transition-colors hover:bg-foreground/[0.03] sm:p-5"
         >
-          <span className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <span className="shrink-0 rounded-xl border border-border/60 bg-background/80 p-2.5 text-muted-foreground shadow-sm sm:rounded-2xl sm:p-3">
-              <Icon className="size-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold tracking-[0.24em] text-muted-foreground uppercase">
-                {eyebrow}
-              </span>
-              <span className="mt-2 block text-xl font-semibold tracking-tight">
-                {title}
-              </span>
-              <span className="mt-1 block text-sm text-muted-foreground">
-                {description}
-              </span>
+          <Icon
+            className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+            strokeWidth={1.5}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-medium">{title}</span>
+            <span className="mt-1 block text-sm font-normal text-muted-foreground">
+              {description}
             </span>
           </span>
-          <ChevronIcon open={open} />
+          <span className="mt-0.5">
+            <ChevronIcon open={open} />
+          </span>
         </button>
       </h2>
 
       <AnimatedCollapse open={open} id={panelId}>
-        <div className="min-w-0 border-t border-border/60 px-4 pb-4 pt-4 sm:px-6 sm:pb-5">
+        <div className="min-w-0 border-t border-border px-4 py-6 sm:px-5 sm:py-7">
           {children}
         </div>
       </AnimatedCollapse>

@@ -5,45 +5,27 @@ export default function Loading() {
     <main id="main-content" tabIndex={-1} aria-busy="true" className="pb-16">
       <output className="sr-only">Loading problems...</output>
       <div
-        className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+        className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8"
         aria-hidden="true"
       >
-        <div className="grid gap-6 rounded-[1.5rem] border border-border/70 bg-card/80 p-5 sm:gap-8 sm:rounded-[2rem] sm:p-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <div className="flex min-w-0 flex-col gap-5">
-            <Skeleton className="h-7 w-full max-w-80 rounded-full" />
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-9 w-full sm:h-11" />
-              <Skeleton className="h-9 w-4/5 sm:h-11" />
-              <Skeleton className="h-9 w-3/5 sm:h-11" />
-            </div>
-            <div className="flex flex-col gap-3 py-1">
-              <Skeleton className="h-5 w-full" />
-              <Skeleton className="h-5 w-5/6" />
-            </div>
-            <Skeleton className="h-9 w-40 rounded-full" />
+        <div className="flex flex-col gap-6 pt-8 pb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+          <div className="flex min-w-0 max-w-2xl flex-1 flex-col gap-3">
+            <Skeleton className="h-8 w-full max-w-lg sm:h-9" />
+            <Skeleton className="h-5 w-full max-w-md" />
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-            {["completed", "verified"].map((key) => (
-              <div
-                key={key}
-                className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-background/70 p-4"
-              >
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-8 w-20" />
-                <Skeleton className="h-4 w-2/3" />
-              </div>
-            ))}
+          <div className="flex shrink-0 items-end gap-8">
+            <Skeleton className="h-10 w-20" />
+            <Skeleton className="h-10 w-16" />
+            <Skeleton className="h-10 w-52 rounded-lg" />
           </div>
         </div>
-        <div className="mt-5 flex flex-col gap-3 rounded-[1.25rem] border border-border/70 bg-card/75 p-3 sm:mt-6 sm:rounded-[1.75rem] sm:p-6">
-          <Skeleton className="h-11 w-full rounded-xl" />
-          <Skeleton className="h-6 w-32" />
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:p-4">
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-5 w-32" />
         </div>
-        <div className="mt-8 flex flex-col gap-3">
-          <Skeleton className="mb-4 h-7 w-44" />
-          {["first", "second", "third"].map((key) => (
-            <Skeleton key={key} className="h-36 w-full rounded-[1.25rem]" />
-          ))}
+        <div className="mt-10 flex flex-col gap-4">
+          <Skeleton className="h-6 w-44" />
+          <Skeleton className="h-96 w-full rounded-xl" />
         </div>
       </div>
     </main>

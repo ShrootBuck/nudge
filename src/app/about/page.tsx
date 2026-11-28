@@ -1,13 +1,7 @@
-import {
-  ArrowUpRight,
-  BookOpenText,
-  Brain,
-  Cpu,
-  Info,
-  Lightbulb,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/site-metadata";
+import { HINT_LABELS } from "../problem/[contestId]/[index]/problem-view-types";
 
 export const metadata: Metadata = createPageMetadata({
   title: "About",
@@ -16,121 +10,106 @@ export const metadata: Metadata = createPageMetadata({
   path: "/about",
 });
 
+const STEPS = [
+  {
+    title: "Sync problems",
+    description:
+      "We pull completed problems from the Codeforces API and keep them ready for on-demand generation.",
+  },
+  {
+    title: "Generate the writeup",
+    description:
+      "A model writes five progressive hints, a clean editorial, and a full solution for each problem.",
+  },
+  {
+    title: "Read only what you need",
+    description:
+      "Hints open one at a time, so you reveal as much as it takes to keep making progress.",
+  },
+];
+
 export default function AboutPage() {
   return (
     <main id="main-content" tabIndex={-1} className="pb-16">
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
-        <section className="relative overflow-hidden rounded-[1.5rem] border border-border/70 bg-card/80 p-5 shadow-[0_28px_70px_-40px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[2rem] sm:p-10">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.12),transparent_32%),radial-gradient(circle_at_85%_15%,rgba(245,158,11,0.16),transparent_28%)]" />
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <header className="py-12 sm:py-16">
+          <h1 className="max-w-3xl text-4xl/[1.1] font-medium tracking-[-0.02em] text-balance sm:text-5xl/[1.08]">
+            Learning competitive programming should feel like a conversation,
+            not a spoiler
+          </h1>
+          <p className="mt-4 max-w-2xl text-base/7 text-muted-foreground sm:text-lg/8">
+            Nudge generates progressive hints for Codeforces problems so you can
+            get unstuck at your own pace, without jumping straight to the full
+            solution
+          </p>
+        </header>
 
-          <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground shadow-sm">
-              <Info className="size-3.5" />
-              About the project
-            </span>
-
-            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Learning competitive programming should feel like a conversation,
-              not a spoiler.
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-base/7 text-muted-foreground sm:text-lg/8">
-              Nudge generates progressive hints for Codeforces problems so you
-              can get unstuck at your own pace, without jumping straight to the
-              full solution.
-            </p>
-          </div>
-        </section>
-
-        <section className="mt-8 sm:mt-10">
-          <h2 className="text-xl font-semibold tracking-tight">How it works</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Three stages. Sync is automated; generation runs locally.
+        <section>
+          <h2 className="text-lg font-medium">How it works</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sync is automated. Generation runs locally.
           </p>
 
-          <div className="mt-5 grid gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-4">
-            <StepCard
-              icon={Cpu}
-              step="1"
-              title="Scrape problems"
-              description="We pull completed problems from the Codeforces API and keep them ready for on-demand generation."
-            />
-            <StepCard
-              icon={Brain}
-              step="2"
-              title="AI generation"
-              description="Nudge generates five progressive hints, a clean editorial, and a full solution."
-            />
-            <StepCard
-              icon={BookOpenText}
-              step="3"
-              title="Browse & learn"
-              description="Problems show up here with collapsible hints, so you only reveal as much as you need to keep making progress."
-            />
-          </div>
-        </section>
-
-        <section className="mt-8 sm:mt-10">
-          <div className="rounded-[1.25rem] border border-border/70 bg-card/75 p-5 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[1.75rem] sm:p-8">
-            <div className="flex items-start gap-4">
-              <div className="shrink-0 rounded-full border border-border/60 bg-background/80 p-2.5 text-muted-foreground">
-                <Lightbulb className="size-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold tracking-tight">
-                  Why progressive hints?
-                </h3>
+          <ol className="mt-6 grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="p-5">
+                <span className="flex size-6 items-center justify-center rounded-sm border border-border font-mono text-xs text-muted-foreground tabular-nums">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-base font-medium">{step.title}</h3>
                 <p className="mt-2 text-sm/6 text-muted-foreground">
-                  Reading a full editorial the moment you&apos;re stuck kills
-                  the learning. A small nudge in the right direction is usually
-                  enough to get you going again. Nudge gives you five levels of
-                  help, from the gentlest push to the full key insight, so
-                  you&apos;re always in control of how much you see.
+                  {step.description}
                 </p>
-              </div>
-            </div>
-          </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        <section className="mt-8 text-center sm:mt-10">
+        <section className="mt-16 grid gap-8 sm:grid-cols-[minmax(0,1fr)_16rem] sm:gap-12">
+          <div>
+            <h2 className="text-lg font-medium">Why progressive hints</h2>
+            <p className="mt-4 text-base/7 text-muted-foreground">
+              Reading a full editorial the moment you&apos;re stuck kills the
+              learning. A small nudge in the right direction is usually enough
+              to get you going again. Nudge gives you five levels of help, from
+              the gentlest push to the key insight, so you&apos;re always in
+              control of how much you see.
+            </p>
+          </div>
+
+          <ol className="flex flex-col gap-3 self-start border-l border-border pl-5">
+            {HINT_LABELS.map((label, i) => (
+              <li key={label} className="flex items-center gap-3 text-sm">
+                <span className="w-3 font-mono text-xs text-muted-foreground tabular-nums">
+                  {i + 1}
+                </span>
+                <span
+                  className={
+                    i === 0 ? "text-foreground" : "text-muted-foreground"
+                  }
+                >
+                  {label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="mt-16">
           <a
             href="https://github.com/ShrootBuck/nudge"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/75 px-5 py-2.5 text-sm font-medium transition hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-lg"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted"
           >
-            View on GitHub
-            <ArrowUpRight className="size-3.5 text-muted-foreground" />
+            View the source on GitHub
+            <ArrowUpRight
+              className="size-4 text-muted-foreground"
+              strokeWidth={1.5}
+            />
           </a>
         </section>
       </div>
     </main>
-  );
-}
-
-function StepCard({
-  icon: Icon,
-  step,
-  title,
-  description,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  step: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-[1.25rem] border border-border/60 bg-card/75 p-4 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] backdrop-blur transition hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-lg sm:rounded-[1.5rem] sm:p-5">
-      <div className="flex items-center gap-3">
-        <div className="inline-flex size-8 items-center justify-center rounded-full border border-border/60 bg-background/80 text-muted-foreground">
-          <Icon className="size-4" />
-        </div>
-        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Step {step}
-        </span>
-      </div>
-      <h3 className="mt-4 text-base font-semibold tracking-tight">{title}</h3>
-      <p className="mt-2 text-sm/6 text-muted-foreground">{description}</p>
-    </div>
   );
 }

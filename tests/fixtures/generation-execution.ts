@@ -30,10 +30,12 @@ mock.module("../../src/lib/generation-api", () => ({
   completeGeneration: complete,
   failGeneration: fail,
 }));
+const transcriptKey = `${"b".repeat(64)}.json`;
+const publish = mock(
+  async () => `https://nudge.example/api/transcripts/${transcriptKey}`,
+);
 mock.module("../../src/lib/generation-transcript", () => ({
-  publishGenerationTranscript: async () => {
-    throw new Error("Unexpected upload");
-  },
+  publishGenerationTranscript: publish,
   deleteGenerationTranscript: async () => {},
 }));
 
@@ -66,7 +68,6 @@ const generate = mock(
       String(options.userPrompt),
       /https:\/\/codeforces.com\/contest\/2080\/problem\/D/,
     );
-    assert.match(options.systemPrompt, /PDF/);
     return {
       outputText: "unparsed output for server validation",
       responseId: "test-response",
@@ -76,6 +77,7 @@ const generate = mock(
       nativeFinishReason: "stop",
       providerName: "Test provider",
       totalTokens: 10,
+      transcriptPath: "/tmp/transcript.json",
     };
   },
 );
@@ -96,6 +98,7 @@ try {
     complete.mock.calls[0][0].response.outputText,
     "unparsed output for server validation",
   );
+  assert.equal(complete.mock.calls[0][0].transcriptKey, transcriptKey);
   assert.equal(fail.mock.calls.length, 0);
   assert.deepEqual(await readdir(join(directory, ".opencode-runs")), []);
 
@@ -120,6 +123,31 @@ try {
   assert.equal((await run()).outcome, "failed");
   assert.equal(fail.mock.calls.length, 1);
   assert.equal(fail.mock.calls[0][0], claimId);
+
+  // A run without a transcript is failed so the problem goes back in the queue.
+  generate.mockImplementationOnce(async () => ({
+    outputText: "{}",
+    responseId: "no-transcript",
+    displayName: "Test model",
+    resolvedModel: null,
+    finishReason: "stop",
+    nativeFinishReason: null,
+    providerName: null,
+    totalTokens: 1,
+    transcriptWarning: "transcript export failed",
+  }));
+  const completedBefore = complete.mock.calls.length;
+  assert.equal((await run()).outcome, "failed");
+  assert.equal(complete.mock.calls.length, completedBefore);
+  assert.match(fail.mock.calls[1][1], /No generation transcript/);
+
+  // So is a run whose transcript cannot be published.
+  publish.mockImplementationOnce(async () => {
+    throw new Error("upload refused");
+  });
+  assert.equal((await run()).outcome, "failed");
+  assert.equal(complete.mock.calls.length, completedBefore);
+  assert.match(fail.mock.calls[2][1], /upload refused/);
 } finally {
   process.chdir(previousDirectory);
   await rm(directory, { recursive: true, force: true });

@@ -42,186 +42,154 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
 
   return (
     <main id="main-content" tabIndex={-1} className="pb-20">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <nav className="mb-5 sm:mb-6">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <nav className="mb-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/75 px-4 py-2 text-sm text-muted-foreground shadow-sm transition hover:border-foreground/15 hover:text-foreground"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4" strokeWidth={1.5} />
             All problems
           </Link>
         </nav>
 
-        <section className="relative overflow-hidden rounded-[1.5rem] border border-border/70 bg-card/80 p-5 shadow-[0_28px_70px_-40px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[2rem] sm:p-8">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.12),transparent_30%),radial-gradient(circle_at_90%_18%,rgba(245,158,11,0.14),transparent_28%)]" />
+        <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+              <ProblemMetaRow problem={problem} hasContent={hasContent} />
 
-          <div className="relative">
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ProblemMetaRow problem={problem} hasContent={hasContent} />
-
-                  {showGenerationBadge && (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium ${state.className}`}
-                    >
-                      <StateIcon
-                        className={cn(
-                          "size-3.5",
-                          state.animate && "animate-spin",
-                        )}
-                      />
-                      {state.label}
-                    </span>
+              {showGenerationBadge && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5",
+                    state.toneClassName,
                   )}
-                </div>
+                >
+                  <StateIcon
+                    className={cn("size-3.5", state.animate && "animate-spin")}
+                    strokeWidth={1.5}
+                  />
+                  {state.label}
+                </span>
+              )}
+            </div>
 
-                <h1 className="mt-5 max-w-3xl break-words text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                  {problem.name}
-                </h1>
+            <h1 className="mt-4 max-w-3xl break-words text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.12]">
+              {problem.name}
+            </h1>
 
-                <p className="mt-4 max-w-2xl text-sm/7 text-muted-foreground sm:text-base/8">
-                  Progressive hints first, then the full explanation and
-                  implementation when you&apos;re ready to cash out.
-                </p>
+            <p className="mt-4 max-w-2xl text-base/7 text-muted-foreground">
+              Hints first, then the editorial and the code when you want them
+            </p>
 
-                {problem.tags.length > 0 && (
-                  <div className="mt-5 flex flex-wrap gap-2 sm:mt-6">
-                    {problem.tags.map((tag) => (
-                      <Link
-                        key={tag}
-                        href={`/?tag=${encodeURIComponent(tag)}`}
-                        className="inline-flex items-center rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs text-muted-foreground transition hover:border-foreground/15 hover:text-foreground"
-                      >
-                        {tag}
-                      </Link>
-                    ))}
-                  </div>
+            {problem.tags.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {problem.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/?tag=${encodeURIComponent(tag)}`}
+                    className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <a
+              href={cfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Open on Codeforces
+              <ArrowUpRight className="size-4" strokeWidth={1.5} />
+            </a>
+
+            <div className="rounded-xl border border-border bg-card p-4">
+              <p
+                className={cn(
+                  "flex items-center gap-2 text-sm font-medium",
+                  review.toneClassName,
                 )}
-              </div>
-
-              <div className="flex flex-col gap-3 lg:pt-1">
-                <a
-                  href={cfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-foreground/10 bg-foreground px-4 py-2.5 text-sm font-medium text-background shadow-sm transition hover:bg-foreground/90"
-                >
-                  Original problem
-                  <ArrowUpRight className="size-4" />
-                </a>
-
-                <div
-                  className={`rounded-[1.15rem] border px-4 py-4 text-sm shadow-sm sm:rounded-[1.25rem] ${review.panelClassName}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="rounded-xl border border-current/15 bg-background/60 p-2">
-                      <ReviewIcon className="size-4" />
-                    </div>
-                    <div>
-                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] opacity-65">
-                        Review status
-                      </p>
-                      <p className="mt-2 text-sm/6 opacity-90">
-                        {review.summary}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              >
+                <ReviewIcon className="size-4 shrink-0" strokeWidth={1.5} />
+                {review.label}
+              </p>
+              <p className="mt-2 text-sm/6 text-muted-foreground">
+                {review.summary}
+              </p>
             </div>
           </div>
-        </section>
+        </header>
 
         {!hasContent && (
-          <section
-            className={`mt-6 rounded-[1.25rem] border px-5 py-6 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] sm:mt-8 sm:rounded-[1.75rem] sm:px-6 sm:py-8 ${state.className}`}
-          >
-            <div className="flex items-start gap-4">
-              <div className="rounded-2xl border border-current/15 bg-background/60 p-3">
-                <StateIcon
-                  className={cn("size-5", state.animate && "animate-spin")}
-                />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight">
-                  {state.label}
-                </h2>
-                <p className="mt-1 max-w-2xl text-sm/7 opacity-80">
-                  {state.description}
-                </p>
-                {problem.lastGenerationError && (
-                  <div className="mt-4 max-w-3xl border-current/15 border-t pt-4">
-                    <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] opacity-65">
-                      Generation message
-                    </p>
-                    <p className="mt-2 whitespace-pre-wrap break-words text-sm/7 opacity-90">
-                      {problem.lastGenerationError}
-                    </p>
-                  </div>
+          <StatusNotice
+            icon={
+              <StateIcon
+                className={cn(
+                  "size-5",
+                  state.toneClassName,
+                  state.animate && "animate-spin",
                 )}
+                strokeWidth={1.5}
+              />
+            }
+            title={state.label}
+            description={state.description}
+          >
+            {problem.lastGenerationError && (
+              <div className="mt-4 border-t border-border pt-4">
+                <p className="text-xs text-muted-foreground">
+                  Generation message
+                </p>
+                <p className="mt-2 whitespace-pre-wrap break-words font-mono text-xs/6 text-foreground/80">
+                  {problem.lastGenerationError}
+                </p>
               </div>
-            </div>
-          </section>
+            )}
+          </StatusNotice>
         )}
 
         {hasContent && problem.reviewStatus === "INCORRECT" && (
-          <section
-            className={`mt-6 rounded-[1.25rem] border px-5 py-6 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] sm:mt-8 sm:rounded-[1.75rem] sm:px-6 ${review.panelClassName}`}
-          >
-            <div className="flex items-start gap-4">
-              <div className="rounded-2xl border border-current/15 bg-background/60 p-3">
-                <ReviewIcon className="size-5" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight">
-                  The current solution is marked incorrect
-                </h2>
-                <p className="mt-1 max-w-2xl text-sm/7 opacity-90">
-                  Someone reviewed this output and the generated solution did
-                  not pass. Use the hints, editorial, and code cautiously until
-                  the content is regenerated or fixed.
-                </p>
-              </div>
-            </div>
-          </section>
+          <StatusNotice
+            icon={
+              <ReviewIcon
+                className={cn("size-5", review.toneClassName)}
+                strokeWidth={1.5}
+              />
+            }
+            title="The current solution is marked incorrect"
+            description="Someone reviewed this output and the generated solution did not pass. Use the hints, editorial, and code with care until the content is regenerated or fixed."
+          />
         )}
 
         {hasContent && isUnsolvable && (
-          <section
-            className={`mt-6 rounded-[1.25rem] border px-5 py-6 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] sm:mt-8 sm:rounded-[1.75rem] sm:px-6 ${review.panelClassName}`}
-          >
-            <div className="flex items-start gap-4">
-              <div className="rounded-2xl border border-current/15 bg-background/60 p-3">
-                <ReviewIcon className="size-5" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight">
-                  This problem is currently unsolvable by AI
-                </h2>
-                <p className="mt-1 max-w-2xl text-sm/7 opacity-90">
-                  The model may generate a plausible-looking solution, but it
-                  does not reliably pass. Treat all generated content with extra
-                  skepticism.
-                </p>
-              </div>
-            </div>
-          </section>
+          <StatusNotice
+            icon={
+              <ReviewIcon
+                className={cn("size-5", review.toneClassName)}
+                strokeWidth={1.5}
+              />
+            }
+            title="The model cannot solve this problem reliably"
+            description="It may still write a plausible-looking solution, but that solution does not reliably pass. Treat all generated content with extra skepticism."
+          />
         )}
 
         {hasContent && (
-          <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:gap-8">
+          <div className="mt-12 flex flex-col gap-4">
             {problem.hints.length > 0 && (
-              <section className="rounded-[1.25rem] border border-border/70 bg-card/75 p-4 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] sm:rounded-[1.75rem] sm:p-6">
+              <section className="overflow-hidden rounded-xl border border-border bg-card">
                 <SectionIntro
-                  eyebrow="Hints"
-                  title="Progressive nudges"
-                  description="Open only as much as you need to keep the solve alive."
+                  title="Hints"
+                  description="Open one at a time, only as far as you need"
                   icon={Lightbulb}
                 />
 
-                <div className="flex flex-col gap-3">
+                <div className="divide-y divide-border border-t border-border">
                   {problem.hints.map((hint, i) => (
                     <HintCard key={hint.id} hint={hint} index={i} />
                   ))}
@@ -233,9 +201,8 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
               <CollapsibleSection
                 open={showEditorial}
                 onToggle={() => setShowEditorial(!showEditorial)}
-                eyebrow="Editorial"
-                title="Full explanation"
-                description="Open this when you want the whole argument, complexity included."
+                title="Editorial"
+                description="The whole argument, complexity included"
                 icon={BookOpenText}
               >
                 <ProblemMarkdown html={problem.editorial.html} />
@@ -246,8 +213,7 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
               <CollapsibleSection
                 open={showSolution}
                 onToggle={() => setShowSolution(!showSolution)}
-                eyebrow="Solution"
-                title="Full solution"
+                title="Solution"
                 description={solutionSectionDescription(problem.reviewStatus)}
                 icon={Code2}
               >
@@ -265,7 +231,7 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
           index={problem.index}
         />
 
-        <div className="mt-8 flex flex-col gap-3">
+        <div className="mt-12 flex flex-col gap-4">
           {hasContent && <ReportSection problemId={problem.id} />}
 
           <ReviewSection
@@ -275,5 +241,32 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
         </div>
       </div>
     </main>
+  );
+}
+
+function StatusNotice({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="mt-12 rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 shrink-0">{icon}</span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-medium">{title}</h2>
+          <p className="mt-1 max-w-2xl text-sm/6 text-muted-foreground">
+            {description}
+          </p>
+          {children}
+        </div>
+      </div>
+    </section>
   );
 }

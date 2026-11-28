@@ -13,24 +13,17 @@ export function cfProblemsetUrl(contestId: number, index: string): string {
   return `https://codeforces.com/problemset/problem/${contestId}/${index}`;
 }
 
-export function ratingTone(rating: number | null): string {
-  if (rating === null) {
-    return "border-border/70 bg-background/80 text-muted-foreground";
-  }
-  if (rating < 1200) {
-    return "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200";
-  }
-  if (rating < 1600) {
-    return "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-200";
-  }
-  if (rating < 1900) {
-    return "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-200";
-  }
-  if (rating < 2200) {
-    return "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-200";
-  }
-  if (rating < 2400) {
-    return "border-orange-500/25 bg-orange-500/10 text-orange-700 dark:text-orange-200";
-  }
-  return "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-200";
+/**
+ * Codeforces rank colors, so a rating reads the way it does on Codeforces:
+ * newbie, pupil, specialist, expert, candidate master, master, grandmaster.
+ */
+export function ratingBand(rating: number | null): string {
+  if (rating === null) return "bg-transparent ring-1 ring-muted-foreground/50";
+  if (rating < 1200) return "bg-zinc-400";
+  if (rating < 1400) return "bg-emerald-500";
+  if (rating < 1600) return "bg-cyan-500";
+  if (rating < 1900) return "bg-blue-500";
+  if (rating < 2100) return "bg-violet-500";
+  if (rating < 2400) return "bg-orange-500";
+  return "bg-red-500";
 }

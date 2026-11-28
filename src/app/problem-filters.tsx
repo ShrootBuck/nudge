@@ -249,8 +249,11 @@ export function ProblemFilters({
 
   const sortTriggerContent = (
     <>
-      <span className="flex min-w-0 items-center gap-1.5">
-        <ListFilter data-icon="inline-start" />
+      <span className="flex min-w-0 items-center gap-2">
+        <ListFilter
+          data-icon="inline-start"
+          className="text-muted-foreground"
+        />
         <span className="truncate">{sortLabel}</span>
       </span>
       <ChevronDown data-icon="inline-end" />
@@ -259,11 +262,14 @@ export function ProblemFilters({
 
   const ratingTriggerContent = (
     <>
-      <span className="flex min-w-0 items-center gap-1.5">
-        <SlidersHorizontal data-icon="inline-start" />
-        <span className="truncate">
+      <span className="flex min-w-0 items-center gap-2">
+        <SlidersHorizontal
+          data-icon="inline-start"
+          className="text-muted-foreground"
+        />
+        <span className="truncate tabular-nums">
           {sliderRatingActive
-            ? `${sliderValue[0]} - ${sliderValue[1]}`
+            ? `${sliderValue[0]}–${sliderValue[1]}`
             : "Rating"}
         </span>
       </span>
@@ -273,11 +279,14 @@ export function ProblemFilters({
 
   const tagTriggerContent = (
     <>
-      <span className="flex min-w-0 items-center gap-1.5">
-        <Tag data-icon="inline-start" />
-        <span className="truncate">
-          {tags.length > 0 ? `Tags (${tags.length})` : "Tags"}
-        </span>
+      <span className="flex min-w-0 items-center gap-2">
+        <Tag data-icon="inline-start" className="text-muted-foreground" />
+        <span className="truncate">Tags</span>
+        {tags.length > 0 && (
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+            {tags.length}
+          </span>
+        )}
       </span>
       <ChevronDown data-icon="inline-end" />
     </>
@@ -315,7 +324,7 @@ export function ProblemFilters({
         <div>
           <div className="text-sm font-medium">Rating range</div>
           <div className="mt-1 font-mono text-xs tabular-nums text-muted-foreground">
-            {sliderValue[0]} - {sliderValue[1]}
+            {sliderValue[0]}–{sliderValue[1]}
           </div>
         </div>
         {sliderRatingActive && (
@@ -342,7 +351,7 @@ export function ProblemFilters({
           }
         }}
       />
-      <div className="flex justify-between font-mono text-[10px] tabular-nums text-muted-foreground/70">
+      <div className="flex justify-between font-mono text-[11px] tabular-nums text-muted-foreground">
         <span>{MIN_RATING}</span>
         <span>{MAX_RATING}</span>
       </div>
@@ -356,10 +365,10 @@ export function ProblemFilters({
         value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
       }
     >
-      <CommandInput placeholder="Search tags..." />
+      <CommandInput placeholder="Search tags" />
       <CommandList className="max-h-[min(22rem,calc(100dvh-9rem))]">
-        <CommandEmpty>No tags found.</CommandEmpty>
-        <CommandGroup heading={`Tags (match any, max ${maxTagFilters})`}>
+        <CommandEmpty>No tags found</CommandEmpty>
+        <CommandGroup heading={`Match any, up to ${maxTagFilters}`}>
           {sortedTagList.map((tag) => {
             const selected = tags.includes(tag);
             const disabled = !selected && tags.length >= maxTagFilters;
@@ -395,13 +404,13 @@ export function ProblemFilters({
     <div className="flex flex-col gap-4" aria-busy={isPending}>
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1">
-          <InputGroup className="h-11 rounded-xl border-border/60 bg-background/80 shadow-sm">
+          <InputGroup className="h-10 rounded-lg border-border bg-background">
             <label htmlFor="problem-search" className="sr-only">
               Search problems by name, ID, or Codeforces URL
             </label>
             <InputGroupInput
               id="problem-search"
-              placeholder="Problem ID, name, or Codeforces URL..."
+              placeholder="Problem ID, name, or Codeforces URL"
               maxLength={MAX_PROBLEM_INPUT_LENGTH}
               value={searchValue}
               onChange={(e) => handleSearch(e.target.value)}
@@ -425,7 +434,7 @@ export function ProblemFilters({
 
           <div
             aria-live="polite"
-            className="mt-2 flex min-h-6 flex-wrap items-center gap-2 text-xs text-muted-foreground"
+            className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
           >
             <span>
               <span className="tabular-nums">
@@ -439,7 +448,7 @@ export function ProblemFilters({
                 {activeFilterCount === 1 ? "" : "s"}
               </span>
             )}
-            {isPending && <span>Updating...</span>}
+            {isPending && <span>Updating…</span>}
             {(activeFilterCount > 0 || sort !== DEFAULT_PROBLEM_SORT) && (
               <Button variant="ghost" size="xs" onClick={clearFilters}>
                 Clear filters
@@ -448,7 +457,7 @@ export function ProblemFilters({
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 xl:shrink-0 xl:grid-cols-[13rem_9rem_7rem]">
+        <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 xl:shrink-0 xl:grid-cols-[13rem_9rem_8rem]">
           <div className="col-span-2 md:col-span-1">
             <div className="md:hidden">
               <Dialog open={sortDialogOpen} onOpenChange={setSortDialogOpen}>
@@ -457,7 +466,7 @@ export function ProblemFilters({
                     <Button
                       variant="outline"
                       size="lg"
-                      className="h-11 w-full min-w-0 justify-between"
+                      className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
                   }
                 >
@@ -486,7 +495,7 @@ export function ProblemFilters({
                     <Button
                       variant="outline"
                       size="lg"
-                      className="h-11 w-full min-w-0 justify-between"
+                      className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
                   }
                 >
@@ -510,7 +519,7 @@ export function ProblemFilters({
                     <Button
                       variant={committedRatingActive ? "secondary" : "outline"}
                       size="lg"
-                      className="h-11 w-full min-w-0 justify-between"
+                      className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
                   }
                 >
@@ -542,7 +551,7 @@ export function ProblemFilters({
                     <Button
                       variant={committedRatingActive ? "secondary" : "outline"}
                       size="lg"
-                      className="h-11 w-full min-w-0 justify-between"
+                      className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
                   }
                 >
@@ -567,7 +576,7 @@ export function ProblemFilters({
                     <Button
                       variant={tags.length > 0 ? "secondary" : "outline"}
                       size="lg"
-                      className="h-11 w-full min-w-0 justify-between"
+                      className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
                   }
                 >
@@ -596,7 +605,7 @@ export function ProblemFilters({
                     <Button
                       variant={tags.length > 0 ? "secondary" : "outline"}
                       size="lg"
-                      className="h-11 w-full min-w-0 justify-between"
+                      className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
                   }
                 >
@@ -620,7 +629,7 @@ export function ProblemFilters({
           {committedRatingActive && (
             <Badge
               variant="outline"
-              className="h-7 cursor-pointer gap-1 border-foreground/25 bg-background/80 pr-1.5 text-xs"
+              className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
               render={
                 <button
                   type="button"
@@ -629,8 +638,10 @@ export function ProblemFilters({
                 />
               }
             >
-              {minRating} - {maxRating}
-              <X data-icon="inline-end" />
+              <span className="tabular-nums">
+                {minRating}–{maxRating}
+              </span>
+              <X data-icon="inline-end" className="text-muted-foreground" />
             </Badge>
           )}
 
@@ -638,7 +649,7 @@ export function ProblemFilters({
             <Badge
               key={tag}
               variant="outline"
-              className="h-7 cursor-pointer gap-1 border-foreground/25 bg-background/80 pr-1.5 text-xs"
+              className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
               render={
                 <button
                   type="button"
@@ -648,7 +659,7 @@ export function ProblemFilters({
               }
             >
               {tag}
-              <X data-icon="inline-end" />
+              <X data-icon="inline-end" className="text-muted-foreground" />
             </Badge>
           ))}
 
@@ -661,7 +672,7 @@ export function ProblemFilters({
       )}
 
       {tags.length === 0 && availableTags.length === 0 && (
-        <div className="text-xs text-muted-foreground/50">No tags yet</div>
+        <div className="text-xs text-muted-foreground">No tags yet</div>
       )}
     </div>
   );

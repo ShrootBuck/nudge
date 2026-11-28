@@ -72,24 +72,35 @@ export async function executeProblemGeneration({
     clearInterval(heartbeat);
   }
 
-  let transcriptUrl: string | null = null;
-  if (response.transcriptPath) {
-    log.info(`${label} transcript: ${response.transcriptPath}`);
-    try {
-      transcriptUrl = await publishGenerationTranscript({
-        problemId: problem.id,
-        problemLabel: label,
-        responseId: response.responseId,
-        transcriptPath: response.transcriptPath,
-      });
-      log.info(`${label} transcript URL: ${transcriptUrl}`);
-    } catch (error) {
-      log.warn(
-        `${label}: Could not publish generation transcript: ${toErrorMessage(error)}`,
-      );
-    }
-  } else if (response.transcriptWarning) {
-    log.warn(`${label}: ${response.transcriptWarning}`);
+  // A completed generation must ship with its transcript. Without one, fail the
+  // claim so the problem returns to the queue and is generated again.
+  if (!response.transcriptPath) {
+    const reason = `No generation transcript for ${label}${
+      response.transcriptWarning ? `: ${response.transcriptWarning}` : ""
+    }`;
+    log.error(reason);
+    return await failGeneration(claimId, reason);
+  }
+  log.info(`${label} transcript: ${response.transcriptPath}`);
+  let transcriptUrl: string;
+  try {
+    transcriptUrl = await publishGenerationTranscript({
+      problemId: problem.id,
+      problemLabel: label,
+      responseId: response.responseId,
+      transcriptPath: response.transcriptPath,
+    });
+    log.info(`${label} transcript URL: ${transcriptUrl}`);
+  } catch (error) {
+    const reason = `Could not publish the generation transcript for ${label}: ${toErrorMessage(error)}`;
+    log.error(reason);
+    return await failGeneration(claimId, reason);
+  }
+  const transcriptKey = new URL(transcriptUrl).pathname.split("/").at(-1);
+  if (!transcriptKey) {
+    const reason = `Published transcript URL has no key for ${label}: ${transcriptUrl}`;
+    log.error(reason);
+    return await failGeneration(claimId, reason);
   }
 
   const submission: GenerationCompletion = {
@@ -105,9 +116,7 @@ export async function executeProblemGeneration({
       providerName: response.providerName,
       totalTokens: response.totalTokens,
     },
-    transcriptKey: transcriptUrl
-      ? (new URL(transcriptUrl).pathname.split("/").at(-1) ?? null)
-      : null,
+    transcriptKey,
   };
   // Keep the generated result if the network goes away after an expensive run.
   // No credentials are stored here. A retry uses the same claim and is idempotent.

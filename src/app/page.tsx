@@ -1,17 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import {
-  ArrowRight,
-  BadgeCheck,
-  ChevronLeft,
-  ChevronRight,
-  SearchX,
-  Sparkles,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PROBLEM_LIST_TAG } from "@/lib/cache-tags";
-import { formatProblemId } from "@/lib/codeforces-problem";
 import { prisma } from "@/lib/prisma";
 import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
 import { getAvailableProblemTags } from "@/lib/problem-read-cache";
@@ -19,9 +11,10 @@ import {
   normalizeProblemSearch,
   problemSearchWhere,
 } from "@/lib/problem-search";
-import { cn, ratingTone } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { LuckyButton } from "./lucky-button";
 import { ProblemFilters } from "./problem-filters";
+import { ProblemList } from "./problem-list";
 import {
   DEFAULT_PROBLEM_SORT,
   isProblemSort,
@@ -245,20 +238,6 @@ async function getHomePageData({
   };
 }
 
-function reviewBadge(status: string) {
-  switch (status) {
-    case "VERIFIED":
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-200">
-          <BadgeCheck className="size-3" />
-          Verified
-        </span>
-      );
-    default:
-      return null;
-  }
-}
-
 export default async function Home({
   searchParams,
 }: {
@@ -298,56 +277,34 @@ export default async function Home({
 
   return (
     <main id="main-content" tabIndex={-1} className="pb-16">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <section className="relative overflow-hidden rounded-[1.5rem] border border-border/70 bg-card/80 p-5 shadow-[0_28px_70px_-40px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[2rem] sm:p-8">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.12),transparent_32%),radial-gradient(circle_at_85%_15%,rgba(245,158,11,0.16),transparent_28%)]" />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <section className="flex flex-col gap-6 pt-8 pb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+          <div className="min-w-0 max-w-2xl">
+            <h1 className="text-2xl/[1.2] font-medium tracking-[-0.01em] text-balance sm:text-3xl/[1.15]">
+              Get unstuck without skipping to the answer
+            </h1>
+            <p className="mt-2 text-base/7 text-pretty text-muted-foreground">
+              Progressive hints, an editorial, and the full solution for
+              Codeforces problems
+            </p>
+          </div>
 
-          <div className="relative grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-xs font-medium tracking-wide text-muted-foreground shadow-sm">
-                <Sparkles className="size-3.5 shrink-0" />
-                Competitive programming, faster and smarter
-              </span>
-
-              <h1 className="mt-5 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl xl:text-5xl">
-                Get unstuck without skipping straight to the answer.
-              </h1>
-
-              <p className="mt-4 max-w-2xl text-sm/7 text-muted-foreground sm:text-lg/8">
-                Nudge stores completed Codeforces problems with progressive
-                hints, a clean editorial, and the full solution once you
-                actually want it.
-              </p>
-
-              <div className="mt-6">
-                <LuckyButton />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-1">
-              <StatCard
-                label={
-                  activeFilterCount ? "Matching problems" : "Completed problems"
-                }
+          <div className="flex shrink-0 flex-wrap items-end gap-x-8 gap-y-4">
+            <dl className="flex gap-8">
+              <Stat
+                label={activeFilterCount ? "Matching" : "Problems"}
                 value={totalCount.toLocaleString("en-US")}
-                detail={
-                  activeFilterCount
-                    ? `${activeFilterCount} active filter${activeFilterCount === 1 ? "" : "s"}`
-                    : "ready to read"
-                }
               />
-              <StatCard
-                label={
-                  activeFilterCount ? "Verified matches" : "Verified writeups"
-                }
+              <Stat
+                label={activeFilterCount ? "Verified matches" : "Verified"}
                 value={verifiedCount.toLocaleString("en-US")}
-                detail="manually checked so far"
               />
-            </div>
+            </dl>
+            <LuckyButton />
           </div>
         </section>
 
-        <section className="mt-5 rounded-[1.25rem] border border-border/70 bg-card/75 p-3 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] backdrop-blur sm:mt-6 sm:rounded-[1.75rem] sm:p-6">
+        <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
           <ProblemFilters
             query={query}
             tags={tags}
@@ -360,92 +317,22 @@ export default async function Home({
           />
         </section>
 
-        <section id="problem-list" className="mt-8 scroll-mt-20">
-          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight">
-                Browse problems
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Problem IDs link straight to the full hint stack and editorial.
-              </p>
-            </div>
+        <section id="problem-list" className="mt-10 scroll-mt-20">
+          <div className="mb-4">
+            <h2 className="text-lg font-medium">Browse problems</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Each problem opens to its hints, editorial, and solution
+            </p>
           </div>
 
-          {problems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-[1.25rem] border border-dashed border-border/60 bg-card/65 px-5 py-14 text-center shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] sm:rounded-[1.75rem] sm:px-6 sm:py-18">
-              <div className="mb-4 rounded-full border border-border/60 bg-background/80 p-3 text-muted-foreground shadow-sm">
-                <SearchX className="size-5" />
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {activeFilterCount
-                  ? "No problems match your filters."
-                  : "No problems available yet. Check back soon."}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {problems.map((problem) => (
-                <Link
-                  key={problem.id}
-                  href={`/problem/${problem.contestId}/${problem.index}`}
-                  className="group relative block overflow-hidden rounded-[1.25rem] border border-border/60 bg-card/75 p-4 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-[0_24px_60px_-36px_rgba(15,23,42,0.5)] sm:rounded-[1.5rem] sm:p-5"
-                >
-                  <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(56,189,248,0.08),transparent_32%,rgba(245,158,11,0.1))] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-                  <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-mono font-medium text-muted-foreground">
-                          {formatProblemId(problem.contestId, problem.index)}
-                        </span>
-
-                        {reviewBadge(problem.reviewStatus)}
-
-                        {problem.rating && (
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold sm:hidden ${ratingTone(problem.rating)}`}
-                          >
-                            {problem.rating}
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="mt-3 text-base font-semibold tracking-tight sm:text-xl">
-                        <span className="inline-flex max-w-full min-w-0 items-baseline gap-2 text-balance">
-                          <span className="min-w-0 break-words">
-                            {problem.name}
-                          </span>
-                          <ArrowRight className="size-4 shrink-0 translate-y-[0.02em] text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
-                        </span>
-                      </h3>
-
-                      {problem.tags.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {problem.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="inline-flex items-center rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-xs text-muted-foreground"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="hidden shrink-0 sm:block">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-3 py-1.5 font-mono text-xs font-semibold ${ratingTone(problem.rating)}`}
-                      >
-                        {problem.rating ?? "unrated"}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+          <ProblemList
+            problems={problems}
+            emptyMessage={
+              activeFilterCount
+                ? "No problems match your filters"
+                : "No problems are ready yet"
+            }
+          />
         </section>
 
         {totalPages > 1 && (
@@ -490,20 +377,20 @@ function Pagination({
   return (
     <nav
       aria-label="Problem list pages"
-      className="mt-10 flex flex-wrap items-center justify-center gap-1.5"
+      className="mt-8 flex flex-wrap items-center justify-center gap-1"
     >
       {currentPage > 1 ? (
         <Link
           href={buildPageUrl(searchParams, currentPage - 1)}
           aria-label="Previous page"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-border/60 bg-card/75 text-muted-foreground transition hover:border-foreground/15 hover:text-foreground sm:size-10"
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
         >
           <ChevronLeft className="size-4" />
         </Link>
       ) : (
         <span
           aria-hidden="true"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-border/40 bg-card/40 text-muted-foreground/30 sm:size-10"
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground/30"
         >
           <ChevronLeft className="size-4" />
         </span>
@@ -514,9 +401,9 @@ function Pagination({
           <span
             key={p}
             aria-hidden="true"
-            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground/40 sm:size-10"
+            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground/60"
           >
-            ...
+            …
           </span>
         ) : (
           <Link
@@ -525,10 +412,10 @@ function Pagination({
             aria-label={`Page ${p}`}
             aria-current={p === currentPage ? "page" : undefined}
             className={cn(
-              "inline-flex size-9 items-center justify-center rounded-full border text-sm transition sm:size-10",
+              "inline-flex size-9 items-center justify-center rounded-lg text-sm tabular-nums transition-colors",
               p === currentPage
-                ? "border-foreground bg-foreground font-medium text-background shadow-sm"
-                : "border-border/60 bg-card/75 text-muted-foreground hover:border-foreground/15 hover:text-foreground",
+                ? "border border-border bg-card font-medium text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
             )}
           >
             {p}
@@ -540,14 +427,14 @@ function Pagination({
         <Link
           href={buildPageUrl(searchParams, currentPage + 1)}
           aria-label="Next page"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-border/60 bg-card/75 text-muted-foreground transition hover:border-foreground/15 hover:text-foreground sm:size-10"
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
         >
           <ChevronRight className="size-4" />
         </Link>
       ) : (
         <span
           aria-hidden="true"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-border/40 bg-card/40 text-muted-foreground/30 sm:size-10"
+          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground/30"
         >
           <ChevronRight className="size-4" />
         </span>
@@ -556,22 +443,11 @@ function Pagination({
   );
 }
 
-function StatCard({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[1.15rem] border border-border/70 bg-background/78 p-3.5 shadow-sm backdrop-blur sm:rounded-[1.4rem] sm:p-4">
-      <p className="min-h-8 text-xs font-medium tracking-wide text-muted-foreground uppercase sm:min-h-4">
-        {label}
-      </p>
-      <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+    <div className="flex min-w-0 flex-col-reverse">
+      <dt className="mt-1 text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-2xl/none font-medium tabular-nums">{value}</dd>
     </div>
   );
 }

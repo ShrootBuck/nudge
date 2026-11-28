@@ -47,18 +47,19 @@ export const HINT_LABELS = [
 ];
 
 type GenerationState = {
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   label: string;
   description: string;
-  className: string;
+  /** Text color for the icon and label. Surfaces stay neutral. */
+  toneClassName: string;
   animate: boolean;
 };
 
 type ReviewState = {
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   label: string;
-  badgeClassName: string;
-  panelClassName: string;
+  /** Text color for the icon and label. Surfaces stay neutral. */
+  toneClassName: string;
   summary: string;
 };
 
@@ -72,9 +73,8 @@ export function generationState(
         icon: LoaderCircle,
         label: "Generation in progress",
         description:
-          "Generation is still cooking. Hints, editorial, and solution will appear after it completes.",
-        className:
-          "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-200",
+          "The model is working on this problem. Hints, editorial, and solution appear here when it finishes.",
+        toneClassName: "text-amber-700 dark:text-amber-400",
         animate: true,
       };
     case "FAILED":
@@ -84,8 +84,7 @@ export function generationState(
           label: "Unsolvable",
           description:
             "The active model reported that it cannot solve this problem reliably. It is parked until a local generation run replaces it.",
-          className:
-            "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-200",
+          toneClassName: "text-amber-700 dark:text-amber-400",
           animate: false,
         };
       }
@@ -95,8 +94,7 @@ export function generationState(
         label: "Generation failed",
         description:
           "This problem did not finish successfully. It should be retried before readers rely on it.",
-        className:
-          "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-200",
+        toneClassName: "text-rose-700 dark:text-rose-400",
         animate: false,
       };
     default:
@@ -104,8 +102,8 @@ export function generationState(
         icon: ShieldAlert,
         label: "No content yet",
         description:
-          "This problem exists in the catalog, but the AI content has not been generated yet.",
-        className: "border-border/70 bg-background/80 text-muted-foreground",
+          "This problem is in the catalog, but its hints, editorial, and solution have not been generated yet.",
+        toneClassName: "text-muted-foreground",
         animate: false,
       };
   }
@@ -117,20 +115,14 @@ export function reviewState(status: ReviewStatus): ReviewState {
       return {
         icon: BadgeCheck,
         label: "Verified",
-        badgeClassName:
-          "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200",
-        panelClassName:
-          "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200",
-        summary: "Manually checked against the available problem evidence.",
+        toneClassName: "text-emerald-700 dark:text-emerald-400",
+        summary: "Checked by hand against the available problem evidence",
       };
     case "INCORRECT":
       return {
         icon: X,
         label: "Solution incorrect",
-        badgeClassName:
-          "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-200",
-        panelClassName:
-          "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-200",
+        toneClassName: "text-rose-700 dark:text-rose-400",
         summary:
           "The generated solution was reviewed and does not currently pass. Treat the write-up as suspect until it is fixed.",
       };
@@ -138,10 +130,7 @@ export function reviewState(status: ReviewStatus): ReviewState {
       return {
         icon: Ban,
         label: "Unsolvable",
-        badgeClassName:
-          "border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-200",
-        panelClassName:
-          "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-200",
+        toneClassName: "text-amber-700 dark:text-amber-400",
         summary:
           "This problem has been marked as currently unsolvable by AI. The model may claim a solution, but it does not reliably pass.",
       };
@@ -149,12 +138,9 @@ export function reviewState(status: ReviewStatus): ReviewState {
       return {
         icon: ShieldAlert,
         label: "Unreviewed",
-        badgeClassName:
-          "border-border/60 bg-background/80 text-muted-foreground shadow-sm",
-        panelClassName:
-          "border-border/60 bg-background/75 text-muted-foreground",
+        toneClassName: "text-muted-foreground",
         summary:
-          "AI-generated and still unreviewed. Double-check the details before internalizing them.",
+          "Generated by the model and not yet checked by hand. Double-check the details before relying on them.",
       };
   }
 }
@@ -162,12 +148,12 @@ export function reviewState(status: ReviewStatus): ReviewState {
 export function solutionSectionDescription(reviewStatus: ReviewStatus) {
   switch (reviewStatus) {
     case "VERIFIED":
-      return "This is the full implementation that was manually checked.";
+      return "The full implementation, checked by hand";
     case "INCORRECT":
-      return "This implementation is currently marked incorrect. Open it if you want to inspect what went wrong.";
+      return "Marked incorrect. Open it to see what went wrong";
     case "UNSOLVABLE":
-      return "This problem is currently unsolvable by AI. The implementation below may not be correct.";
+      return "The model cannot solve this reliably, so this code may be wrong";
     default:
-      return "This is the full implementation the model produced for the problem.";
+      return "The full implementation the model wrote";
   }
 }

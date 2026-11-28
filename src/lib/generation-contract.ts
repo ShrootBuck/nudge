@@ -23,10 +23,10 @@ export const generationRequestSchema = z.discriminatedUnion("action", [
     action: z.literal("complete"),
     claimId: z.uuid(),
     response: generationResponseSchema,
+    // Every completed generation publishes its transcript first.
     transcriptKey: z
       .string()
-      .refine(validTranscriptKey, "Invalid transcript key")
-      .nullable(),
+      .refine(validTranscriptKey, "Invalid transcript key"),
   }),
   z.strictObject({
     action: z.literal("fail"),
