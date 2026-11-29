@@ -2,6 +2,7 @@ node_modules
 .next
 .git
 .env*
+/nudge.config.json
 .opencode-runs
 .claude-runs
 .migration-data

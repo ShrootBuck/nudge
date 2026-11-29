@@ -17,7 +17,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 \
 RUN bun install --production --frozen-lockfile && rm -rf /root/.bun/install/cache
 COPY --from=build --chown=bun:bun /app/.next ./.next
 COPY public ./public
-COPY next.config.ts nudge.config.json tsconfig.json ./
+COPY next.config.ts tsconfig.json ./
 COPY scripts ./scripts
 COPY src ./src
 RUN mkdir -p /data/transcripts /data/next-static && chown -R bun:bun /data

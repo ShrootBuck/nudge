@@ -1,5 +1,5 @@
+import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import rawConfig from "../../../nudge.config.json";
 
 const configSchema = z
   .object({
@@ -23,19 +23,38 @@ const configSchema = z
   })
   .strict();
 
-const parsedConfig = configSchema.parse(rawConfig);
-const modelSeparator = parsedConfig.model.indexOf("/");
-const reasoningDisplayName =
-  parsedConfig.display.reasoning ?? parsedConfig.variant ?? null;
+export function parseOpenCodeGenerationConfig(rawConfig: unknown) {
+  const parsedConfig = configSchema.parse(rawConfig);
+  const modelSeparator = parsedConfig.model.indexOf("/");
+  const reasoningDisplayName =
+    parsedConfig.display.reasoning ?? parsedConfig.variant ?? null;
 
-export const OPEN_CODE_GENERATION_CONFIG = {
-  model: parsedConfig.model,
-  providerId: parsedConfig.model.slice(0, modelSeparator),
-  modelId: parsedConfig.model.slice(modelSeparator + 1),
-  variant: parsedConfig.variant ?? null,
-  modelDisplayName: parsedConfig.display.model,
-  reasoningDisplayName,
-  displayName: reasoningDisplayName
-    ? `${parsedConfig.display.model} (${reasoningDisplayName})`
-    : parsedConfig.display.model,
-} as const;
+  return {
+    model: parsedConfig.model,
+    providerId: parsedConfig.model.slice(0, modelSeparator),
+    modelId: parsedConfig.model.slice(modelSeparator + 1),
+    variant: parsedConfig.variant ?? null,
+    displayName: reasoningDisplayName
+      ? `${parsedConfig.display.model} (${reasoningDisplayName})`
+      : parsedConfig.display.model,
+  } as const;
+}
+
+export type OpenCodeGenerationConfig = ReturnType<
+  typeof parseOpenCodeGenerationConfig
+>;
+
+export async function loadOpenCodeGenerationConfig() {
+  const path = new URL("../../../nudge.config.json", import.meta.url);
+  try {
+    const rawConfig: unknown = JSON.parse(await readFile(path, "utf8"));
+    return parseOpenCodeGenerationConfig(rawConfig);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new Error(
+        "Missing nudge.config.json. Run cp nudge.config.example.json nudge.config.json from the repo root, then configure your model.",
+      );
+    }
+    throw new Error(`Could not load nudge.config.json: ${String(error)}`);
+  }
+}

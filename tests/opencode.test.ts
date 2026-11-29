@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionTransferData } from "@opencode/client";
-import { OPEN_CODE_GENERATION_CONFIG } from "../src/lib/ai/config";
+import exampleConfig from "../nudge.config.example.json";
+import { parseOpenCodeGenerationConfig } from "../src/lib/ai/config";
 import {
   buildOpenCodeGenerationConfig,
   buildOpenCodeRuntimeConfig,
@@ -11,6 +12,7 @@ import {
   STRUCTURED_OUTPUT_TOOL,
 } from "../src/lib/ai/request";
 
+const generationConfig = parseOpenCodeGenerationConfig(exampleConfig);
 const session: SessionTransferData = {
   info: {
     id: "ses_1",
@@ -56,10 +58,11 @@ const session: SessionTransferData = {
     },
   ],
 };
+const responseOptions = { session, displayName: generationConfig.displayName };
 
 describe("OpenCode V2 generation", () => {
   test("preserves the model and disables questions in ordered native permissions", () => {
-    const config = buildOpenCodeRuntimeConfig();
+    const config = buildOpenCodeRuntimeConfig(generationConfig);
     expect(config.share).toBe("disabled");
     expect(config.update).toBe("disable");
     expect(config.permissions).toEqual([
@@ -70,14 +73,19 @@ describe("OpenCode V2 generation", () => {
       config.permissions,
     );
     expect(config.agents?.["nudge-generation"]?.model).toBe(
-      `${OPEN_CODE_GENERATION_CONFIG.model}${OPEN_CODE_GENERATION_CONFIG.variant ? `#${OPEN_CODE_GENERATION_CONFIG.variant}` : ""}`,
+      `${exampleConfig.model}#${exampleConfig.variant}`,
     );
+  });
+
+  test("builds a model discovery config without a generation model", () => {
+    const config = buildOpenCodeRuntimeConfig();
+    expect(config.agents?.["nudge-generation"]).not.toHaveProperty("model");
   });
 
   test("reads validated tool output and counts the whole session including cached tokens", () => {
     expect(
       toStructuredResponse({
-        session,
+        ...responseOptions,
         providerName: "OpenAI",
         transcriptPath: "/tmp/session.json",
       }),
@@ -85,7 +93,7 @@ describe("OpenCode V2 generation", () => {
       outputText: '{"value":"ok"}',
       responseId: "msg_1",
       transcriptPath: "/tmp/session.json",
-      displayName: OPEN_CODE_GENERATION_CONFIG.displayName,
+      displayName: generationConfig.displayName,
       resolvedModel: "openai/gpt-6-astra",
       finishReason: "stop",
       nativeFinishReason: "tool-calls",
@@ -99,9 +107,9 @@ describe("OpenCode V2 generation", () => {
     const message = missing.messages[0];
     if (message.type !== "assistant") throw new Error("Expected assistant");
     message.content = [{ type: "text", text: '{"value":"ok"}' }];
-    expect(() => toStructuredResponse({ session: missing })).toThrow(
-      "missing a successful",
-    );
+    expect(() =>
+      toStructuredResponse({ ...responseOptions, session: missing }),
+    ).toThrow("missing a successful");
   });
 
   test("rejects incomplete or failed tool calls", () => {
@@ -118,9 +126,9 @@ describe("OpenCode V2 generation", () => {
       if (message.type !== "assistant" || message.content[0].type !== "tool")
         throw new Error("Expected tool");
       message.content[0].state = state;
-      expect(() => toStructuredResponse({ session: invalid })).toThrow(
-        "missing a successful",
-      );
+      expect(() =>
+        toStructuredResponse({ ...responseOptions, session: invalid }),
+      ).toThrow("missing a successful");
     }
   });
 
@@ -128,6 +136,7 @@ describe("OpenCode V2 generation", () => {
     for (const outcome of ["failed", "interrupted"] as const) {
       expect(() =>
         toStructuredResponse({
+          ...responseOptions,
           session: { ...session, info: { ...session.info, outcome } },
         }),
       ).toThrow(outcome);
@@ -140,13 +149,13 @@ describe("OpenCode V2 generation", () => {
     const message = failed.messages[0];
     if (message.type !== "assistant") throw new Error("Expected assistant");
     message.error = { type: "ProviderError", message: "Rate limited" };
-    expect(() => toStructuredResponse({ session: failed })).toThrow(
-      "ProviderError: Rate limited",
-    );
+    expect(() =>
+      toStructuredResponse({ ...responseOptions, session: failed }),
+    ).toThrow("ProviderError: Rate limited");
   });
 
   test("keeps a warning when the transcript could not be mirrored", () => {
-    expect(toStructuredResponse({ session }).transcriptWarning).toContain(
+    expect(toStructuredResponse(responseOptions).transcriptWarning).toContain(
       "ses_1",
     );
   });

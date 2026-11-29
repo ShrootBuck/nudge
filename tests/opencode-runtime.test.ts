@@ -3,8 +3,9 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionTransferData } from "@opencode/client";
+import exampleConfig from "../nudge.config.example.json";
 import manifest from "../package.json";
-import { OPEN_CODE_GENERATION_CONFIG } from "../src/lib/ai/config";
+import { parseOpenCodeGenerationConfig } from "../src/lib/ai/config";
 import {
   buildOpenCodeRuntimeConfig,
   LocalOpenCodeRuntime,
@@ -12,6 +13,8 @@ import {
 import { startOpenCodeServer } from "../src/lib/ai/opencode-server";
 import { STRUCTURED_OUTPUT_TOOL } from "../src/lib/ai/request";
 import { problemOutputSchema } from "../src/lib/generate-content/content-schema";
+
+const generationConfig = parseOpenCodeGenerationConfig(exampleConfig);
 
 type ModelRequest = {
   messages: { role: string; content: unknown }[];
@@ -24,7 +27,7 @@ function modelResponse(call: number, result: Record<string, unknown> | null) {
       id: `chatcmpl_${call}`,
       object: "chat.completion.chunk",
       created: 1,
-      model: OPEN_CODE_GENERATION_CONFIG.modelId,
+      model: generationConfig.modelId,
       choices: [{ index: 0, delta, finish_reason: finish }],
       ...(usage ? { usage } : {}),
     })}\n\n`;
@@ -61,14 +64,14 @@ function modelResponse(call: number, result: Record<string, unknown> | null) {
 }
 
 async function createTestInstance(directory: string, providerUrl: string) {
-  const config = buildOpenCodeRuntimeConfig();
+  const config = buildOpenCodeRuntimeConfig(generationConfig);
   config.providers = {
-    [OPEN_CODE_GENERATION_CONFIG.providerId]: {
+    [generationConfig.providerId]: {
       name: "Local test provider",
       package: "@opencode/ai/providers/openai-compatible",
       settings: { baseURL: `${providerUrl}v1`, apiKey: "local-test-only" },
       models: {
-        [OPEN_CODE_GENERATION_CONFIG.modelId]: {
+        [generationConfig.modelId]: {
           name: "Test model",
           capabilities: {
             tools: true,
@@ -76,8 +79,8 @@ async function createTestInstance(directory: string, providerUrl: string) {
             output: ["text"],
           },
           limit: { context: 100_000, output: 10_000 },
-          variants: OPEN_CODE_GENERATION_CONFIG.variant
-            ? [{ id: OPEN_CODE_GENERATION_CONFIG.variant }]
+          variants: generationConfig.variant
+            ? [{ id: generationConfig.variant }]
             : [],
         },
       },
@@ -141,7 +144,7 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
           directory,
           String(provider.url),
         );
-        runtime = new LocalOpenCodeRuntime(instance);
+        runtime = new LocalOpenCodeRuntime(instance, generationConfig);
         expect((await runtime.preflight()).version).toBe(
           manifest.dependencies["@opencode/cli"],
         );
@@ -263,7 +266,7 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
           directory,
           String(provider.url),
         );
-        runtime = new LocalOpenCodeRuntime(instance);
+        runtime = new LocalOpenCodeRuntime(instance, generationConfig);
         await runtime.preflight();
         const initialLocations = await instance.client.debug.location.list();
         const generate = runtime.generate;
@@ -324,7 +327,7 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
           directory,
           String(provider.url),
         );
-        runtime = new LocalOpenCodeRuntime(instance);
+        runtime = new LocalOpenCodeRuntime(instance, generationConfig);
         const result = runtime
           .generate({
             systemPrompt: "Submit the result.",

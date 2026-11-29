@@ -11,7 +11,10 @@ import type {
   TokenUsageInfo,
 } from "@opencode/client";
 import { MAX_CODEFORCES_IMAGE_BYTES } from "./codeforces-images";
-import { OPEN_CODE_GENERATION_CONFIG } from "./config";
+import {
+  loadOpenCodeGenerationConfig,
+  type OpenCodeGenerationConfig,
+} from "./config";
 import { buildOpenCodePromptInput } from "./opencode-assets";
 import { startOpenCodeServer } from "./opencode-server";
 import { mirrorOpenCodeTranscript } from "./opencode-transcript";
@@ -44,7 +47,9 @@ export type OpenCodeRuntime = {
   close(): Promise<void>;
 };
 
-export function buildOpenCodeRuntimeConfig(): OpenCodeConfig {
+export function buildOpenCodeRuntimeConfig(
+  config?: OpenCodeGenerationConfig,
+): OpenCodeConfig {
   const permissions: PermissionRuleset = [
     { action: "*", resource: "*", effect: "allow" },
     { action: "question", resource: "*", effect: "deny" },
@@ -68,7 +73,11 @@ export function buildOpenCodeRuntimeConfig(): OpenCodeConfig {
         description:
           "Generates structured Codeforces learning content for Nudge.",
         mode: "primary",
-        model: `${OPEN_CODE_GENERATION_CONFIG.model}${OPEN_CODE_GENERATION_CONFIG.variant ? `#${OPEN_CODE_GENERATION_CONFIG.variant}` : ""}`,
+        ...(config && {
+          model: config.variant
+            ? `${config.model}#${config.variant}`
+            : config.model,
+        }),
         permissions,
       },
     },
@@ -153,10 +162,12 @@ function assertSuccessfulSession(session: SessionTransferData) {
 
 export function toStructuredResponse({
   session,
+  displayName,
   providerName,
   transcriptPath,
 }: {
   session: SessionTransferData;
+  displayName: string;
   providerName?: string;
   transcriptPath?: string | null;
 }): StructuredResponse {
@@ -176,7 +187,7 @@ export function toStructuredResponse({
       : {
           transcriptWarning: `Could not mirror OpenCode session ${session.info.id}; it was retained in OpenCode for inspection.`,
         }),
-    displayName: OPEN_CODE_GENERATION_CONFIG.displayName,
+    displayName,
     resolvedModel: `${message.model.providerID}/${message.model.id}`,
     finishReason: "stop",
     nativeFinishReason: message.rawFinish?.trim() || message.finish || null,
@@ -272,9 +283,13 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
   private closed = false;
   private readonly providerNames = new Map<string, string>();
 
-  constructor(private readonly instance: OpenCodeInstance) {}
+  constructor(
+    private readonly instance: OpenCodeInstance,
+    private readonly config: OpenCodeGenerationConfig,
+  ) {}
 
   async preflight(): Promise<OpenCodePreflight> {
+    const config = this.config;
     const health = await this.instance.client.server.info({
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -289,40 +304,39 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
     for (const provider of providers)
       this.providerNames.set(provider.id, provider.name);
     const provider = providers.find(
-      (candidate) => candidate.id === OPEN_CODE_GENERATION_CONFIG.providerId,
+      (candidate) => candidate.id === config.providerId,
     );
     if (!provider || provider.activation === "disabled") {
       throw new Error(
-        `OpenCode provider ${OPEN_CODE_GENERATION_CONFIG.providerId} is unavailable; run bun run opencode -- auth login`,
+        `OpenCode provider ${config.providerId} is unavailable; run bun run opencode -- auth login`,
       );
     }
     const model = models.find(
       (candidate) =>
-        candidate.providerID === provider.id &&
-        candidate.id === OPEN_CODE_GENERATION_CONFIG.modelId,
+        candidate.providerID === provider.id && candidate.id === config.modelId,
     );
     if (!model?.enabled) {
       throw new Error(
-        `OpenCode model ${OPEN_CODE_GENERATION_CONFIG.model} is unavailable or not connected; run bun run models ${provider.id} or bun run opencode -- auth login`,
+        `OpenCode model ${config.model} is unavailable or not connected; run bun run models ${provider.id} or bun run opencode -- auth login`,
       );
     }
     if (!model.capabilities.tools) {
       throw new Error(
-        `OpenCode model ${OPEN_CODE_GENERATION_CONFIG.model} does not support the tool calls required for structured output`,
+        `OpenCode model ${config.model} does not support the tool calls required for structured output`,
       );
     }
     if (!model.capabilities.input.includes("image")) {
       throw new Error(
-        `OpenCode model ${OPEN_CODE_GENERATION_CONFIG.model} does not support the image inputs required by Nudge`,
+        `OpenCode model ${config.model} does not support the image inputs required by Nudge`,
       );
     }
-    const variant = OPEN_CODE_GENERATION_CONFIG.variant;
+    const variant = config.variant;
     if (
       variant &&
       !model.variants.some((candidate) => candidate.id === variant)
     ) {
       throw new Error(
-        `OpenCode model ${OPEN_CODE_GENERATION_CONFIG.model} does not expose the ${variant} variant`,
+        `OpenCode model ${config.model} does not expose the ${variant} variant`,
       );
     }
     return {
@@ -330,14 +344,15 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
       version: health.version,
       providerName: provider.name,
       modelName: model.name,
-      modelReference: OPEN_CODE_GENERATION_CONFIG.model,
+      modelReference: config.model,
       variant,
-      displayName: OPEN_CODE_GENERATION_CONFIG.displayName,
+      displayName: config.displayName,
     };
   }
 
   generate = async (options: GenerateOptions): Promise<StructuredResponse> => {
     if (this.closed) throw new Error("OpenCode runtime is closed");
+    const config = this.config;
     const workingDirectory = await mkdtemp(
       join(tmpdir(), "nudge-opencode-generation-"),
     );
@@ -397,11 +412,9 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
           title: "Nudge content generation",
           agent: GENERATION_AGENT,
           model: {
-            id: OPEN_CODE_GENERATION_CONFIG.modelId,
-            providerID: OPEN_CODE_GENERATION_CONFIG.providerId,
-            ...(OPEN_CODE_GENERATION_CONFIG.variant
-              ? { variant: OPEN_CODE_GENERATION_CONFIG.variant }
-              : {}),
+            id: config.modelId,
+            providerID: config.providerId,
+            ...(config.variant && { variant: config.variant }),
           },
         },
         { signal: generationAbort.signal },
@@ -451,9 +464,8 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
       if (!exported) throw new Error("OpenCode returned no session transcript");
       return toStructuredResponse({
         session: exported,
-        providerName: this.providerNames.get(
-          OPEN_CODE_GENERATION_CONFIG.providerId,
-        ),
+        displayName: config.displayName,
+        providerName: this.providerNames.get(config.providerId),
         transcriptPath,
       });
     } catch (error) {
@@ -501,9 +513,11 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
   }
 }
 
-export async function createLocalOpenCodeInstance() {
+export async function createLocalOpenCodeInstance(
+  config?: OpenCodeGenerationConfig,
+) {
   const instance = await startOpenCodeServer({
-    config: buildOpenCodeRuntimeConfig(),
+    config: buildOpenCodeRuntimeConfig(config),
   });
   return {
     instance,
@@ -513,6 +527,7 @@ export async function createLocalOpenCodeInstance() {
 }
 
 export async function createLocalOpenCodeRuntime(): Promise<OpenCodeRuntime> {
-  const { instance } = await createLocalOpenCodeInstance();
-  return new LocalOpenCodeRuntime(instance);
+  const config = await loadOpenCodeGenerationConfig();
+  const { instance } = await createLocalOpenCodeInstance(config);
+  return new LocalOpenCodeRuntime(instance, config);
 }

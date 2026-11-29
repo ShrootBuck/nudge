@@ -90,17 +90,10 @@ For a fresh Linux worker, install Bun and run `bun install --frozen-lockfile`. P
 2. Set `CACHE_REVALIDATION_URL=https://nudge.wiki` and the same strong `CACHE_REVALIDATION_SECRET` used by the deployed app. These authenticate the generator's HTTPS requests; keep the secret in your untracked environment, never in client code or Git.
 3. Transcripts are stored in the deployed app's persistent `/data/transcripts` volume. No separate storage provider is required.
 4. Generation claims work and submits results through `/api/generation`. The server validates content, records usage, writes Postgres, and invalidates caches. No database credentials, SSH tunnel, Tailscale, or separate terminal are required for generation.
-5. Configure the model, reasoning variant, and public display label in `nudge.config.json` (see [Switching models or providers](#switching-models-or-providers)).
+5. If you are setting up a fresh checkout, copy the example to the gitignored `nudge.config.json`. Set the model, reasoning variant, and public display label for this worker. See [Switching models or providers](#switching-models-or-providers).
 
-   ```json
-   {
-     "model": "openai/gpt-6-astra",
-     "variant": "low",
-     "display": {
-       "model": "GPT-6 Astra",
-       "reasoning": "low"
-     }
-   }
+   ```bash
+   cp nudge.config.example.json nudge.config.json
    ```
 
 6. Run one queued generation:
@@ -172,9 +165,9 @@ Never hand-type a model ID from memory; copy it verbatim from the CLI. `bun run 
 
 Notes:
 
-- The config is strict-parsed on startup: unknown keys or a `model` missing the `provider/` prefix are rejected immediately.
+- The generation command validates the local config on startup. It rejects unknown keys and a `model` missing the `provider/` prefix. Model discovery works before you create the local config.
 - `variant` is optional and must be one of the variant keys from step 4.
-- `display.model` is the public label — free text, so fix naming there, not in `model`. `display.reasoning` is optional and falls back to `variant` when omitted. The label renders as `display.model (reasoning)`, or just `display.model` when neither is set, so the checked-in configuration renders `GPT-6 Astra (low)`.
+- `display.model` is the public label. `display.reasoning` is optional and falls back to `variant` when omitted. The label renders as `display.model (reasoning)`, or just `display.model` when neither is set.
 - `display.*` is cosmetic and safe to edit anytime, but the label is stored on each problem at generation time — existing content keeps the label it was generated with, and the new label applies to future generations.
 
 ## Coolify deployment
