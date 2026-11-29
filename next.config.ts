@@ -4,6 +4,17 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  async rewrites() {
+    return {
+      // Serve other releases' chunks from shared storage on a local miss.
+      fallback: [
+        {
+          source: "/_next/static/:path+",
+          destination: "/api/next-assets/:path*",
+        },
+      ],
+    };
+  },
   async redirects() {
     return [
       {
