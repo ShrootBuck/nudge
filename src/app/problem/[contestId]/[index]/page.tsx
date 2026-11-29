@@ -120,6 +120,7 @@ async function getProblemContent(contestId: number, index: string) {
     hints: prepared.hints.map((hint, position) => ({
       id: problem.hints[position].id,
       order: hint.order,
+      title: problem.hints[position].title,
       html: hint.html,
     })),
     editorial:

@@ -209,7 +209,8 @@ test("OpenCode receives NUL restrictions for every generated text field", () => 
     for (const child of Object.values(node)) visit(child);
   }
   visit(schema);
-  expect(patterns).toHaveLength(4);
+  // reason, hint title, hint content, editorial, solution
+  expect(patterns).toHaveLength(5);
   for (const pattern of patterns) {
     const regex = new RegExp(pattern);
     expect(regex.test("Math $x$\nUnicode π\tC++ \\0")).toBe(true);

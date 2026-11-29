@@ -25,6 +25,8 @@ export type ProblemView = {
   hints: {
     id: string;
     order: number;
+    /** Model-written plain-text label; null on hints stored without one. */
+    title: string | null;
     /** Sanitized HTML rendered on the server by Pierre Words. */
     html: string;
   }[];
@@ -49,6 +51,8 @@ export const HINT_LABELS = [
 const MIDDLE_HINT_LABELS = HINT_LABELS.slice(1, -1);
 
 /**
+ * Fallback for hints stored without a model-written title (the add_hint_titles
+ * migration backfills existing rows with these same labels).
  * Problems have a variable number of hints, so labels follow position: the
  * first is always the gentle nudge, the last is always the key insight, and
  * the hints in between spread evenly across the intermediate labels.

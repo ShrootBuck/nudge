@@ -8,6 +8,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 - Use Bun only (`bun`, `bunx`). Do not use npm.
 - When I ask to change the model or reasoning level in this project, assume I mean Nudge's AI configuration in `nudge.config.json`, unless I explicitly say this chat or Codex lol.
+- Before changing Nudge's model or reasoning level, run `bun run models <provider>/<model>` to verify that the model is Nudge-compatible and supports the requested variant. Use the CLI output to confirm the model ID and variant in `nudge.config.json`.
 
 ## Database changes and deployment
 

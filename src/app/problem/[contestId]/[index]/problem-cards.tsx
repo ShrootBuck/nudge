@@ -42,7 +42,7 @@ export function ProblemHints({ hints }: { hints: ProblemView["hints"] }) {
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border font-mono text-xs text-muted-foreground tabular-nums group-aria-expanded/accordion-trigger:border-transparent group-aria-expanded/accordion-trigger:bg-brand group-aria-expanded/accordion-trigger:text-brand-foreground">
                   {hint.order}
                 </span>
-                {hintLabel(i, hints.length)}
+                {hint.title ?? hintLabel(i, hints.length)}
               </span>
             </AccordionTrigger>
             <AccordionContent className="pr-4 pb-5 pl-13 sm:pr-5 sm:pl-14">

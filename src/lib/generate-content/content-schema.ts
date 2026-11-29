@@ -3,6 +3,7 @@ import type { OutputSchema } from "../ai";
 import { isEmptyCppSolution, parseSolutionContent } from "../problem-solution";
 
 const MAX_HINT_LENGTH = 10_000;
+const MAX_HINT_TITLE_LENGTH = 80;
 const MAX_EDITORIAL_LENGTH = 100_000;
 const MAX_SOLUTION_LENGTH = 200_000;
 const MAX_REASON_LENGTH = 2_000;
@@ -17,6 +18,13 @@ const generatedTextSchema = z.string().refine((text) => !text.includes("\0"), {
 
 const hintSchema = z.object({
   order: z.number().int().min(1),
+  // Optional so a recovered plain-string hint still validates; the UI then
+  // falls back to a positional label.
+  title: generatedTextSchema
+    .trim()
+    .min(1)
+    .max(MAX_HINT_TITLE_LENGTH)
+    .optional(),
   content: generatedTextSchema.trim().min(1).max(MAX_HINT_LENGTH),
 });
 
@@ -179,6 +187,14 @@ export const problemOutputSchema: OutputSchema = {
                   maximum: 10,
                   description: "Hint number, starting at 1.",
                 },
+                title: {
+                  type: "string",
+                  pattern: POSTGRES_TEXT_PATTERN,
+                  minLength: 1,
+                  maxLength: MAX_HINT_TITLE_LENGTH,
+                  description:
+                    "Short plain-text label shown while the hint is still collapsed. Signals what the hint is about without giving away its answer.",
+                },
                 content: {
                   type: "string",
                   pattern: POSTGRES_TEXT_PATTERN,
@@ -187,7 +203,7 @@ export const problemOutputSchema: OutputSchema = {
                   description: "Markdown hint text.",
                 },
               },
-              required: ["order", "content"],
+              required: ["order", "title", "content"],
               additionalProperties: false,
             },
           },

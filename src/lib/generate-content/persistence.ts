@@ -34,6 +34,7 @@ export async function saveProblemContent(
       data: parsed.hints.map((hint) => ({
         problemId,
         order: hint.order,
+        title: hint.title ?? null,
         content: hint.content,
       })),
     });

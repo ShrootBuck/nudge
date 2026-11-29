@@ -1,8 +1,8 @@
 {
   "model": "openai/gpt-6.2-sol",
-  "variant": "low",
+  "variant": "high",
   "display": {
     "model": "GPT-6.2 Sol",
-    "reasoning": "low"
+    "reasoning": "high"
   }
 }

@@ -28,6 +28,7 @@ export default Plugin.define({
                 z.string(),
                 z.object({
                   order: z.union([z.number(), z.string()]).optional(),
+                  title: z.string().optional(),
                   content: z.string(),
                 }),
               ]),
@@ -37,7 +38,7 @@ export default Plugin.define({
           ])
           .optional()
           .describe(
-            "5 to 10 progressive hints: [{order: 1, content: 'Markdown'}, ...]",
+            "5 to 10 progressive hints: [{order: 1, title: 'Short label', content: 'Markdown'}, ...]",
           ),
         editorial: z
           .string()
