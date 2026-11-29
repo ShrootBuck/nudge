@@ -57,6 +57,10 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
 
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
           <div className="min-w-0">
+            <h1 className="mb-4 max-w-3xl break-words text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.12]">
+              {problem.name}
+            </h1>
+
             <ProblemMetaRow
               problem={problem}
               hasContent={hasContent}
@@ -72,10 +76,6 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
                 ) : undefined
               }
             />
-
-            <h1 className="mt-4 max-w-3xl break-words text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.12]">
-              {problem.name}
-            </h1>
 
             {problem.tags.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2">
