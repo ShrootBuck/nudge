@@ -280,13 +280,11 @@ export function ProblemFilters({
       <span className="flex min-w-0 items-center gap-2">
         <Tag data-icon="inline-start" className="text-muted-foreground" />
         <span className="truncate">Tags</span>
-        {tags.length > 0 && (
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {tags.length}
-          </span>
-        )}
       </span>
-      <ChevronDown data-icon="inline-end" />
+      <span className="flex shrink-0 items-center gap-1">
+        {tags.length > 0 && <Badge variant="secondary">{tags.length}</Badge>}
+        <ChevronDown data-icon="inline-end" />
+      </span>
     </>
   );
 
@@ -563,7 +561,7 @@ export function ProblemFilters({
                 <DialogTrigger
                   render={
                     <Button
-                      variant={tags.length > 0 ? "secondary" : "outline"}
+                      variant="outline"
                       size="lg"
                       className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
@@ -592,7 +590,7 @@ export function ProblemFilters({
                 <PopoverTrigger
                   render={
                     <Button
-                      variant={tags.length > 0 ? "secondary" : "outline"}
+                      variant="outline"
                       size="lg"
                       className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />

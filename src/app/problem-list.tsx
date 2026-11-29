@@ -71,10 +71,10 @@ export function ProblemList({
                 <span className="font-mono text-xs text-muted-foreground sm:hidden">
                   {formatProblemId(problem.contestId, problem.index)}
                 </span>
-                <ItemTitle className="line-clamp-none flex-wrap text-[15px]">
-                  {problem.name}
+                <ItemTitle className="line-clamp-none flex! flex-wrap gap-x-2.5 gap-y-1 text-[15px]">
+                  <span>{problem.name}</span>
                   {problem.reviewStatus === "VERIFIED" && (
-                    <Badge variant="outline">
+                    <Badge variant="success">
                       <BadgeCheck data-icon="inline-start" />
                       Verified
                     </Badge>
