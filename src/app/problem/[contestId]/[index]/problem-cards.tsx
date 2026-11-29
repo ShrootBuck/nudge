@@ -20,7 +20,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { ProblemMarkdown } from "./problem-markdown";
-import { HINT_LABELS, type ProblemView } from "./problem-view-types";
+import { hintLabel, type ProblemView } from "./problem-view-types";
 
 type IconType = ComponentType<{ className?: string }>;
 
@@ -42,7 +42,7 @@ export function ProblemHints({ hints }: { hints: ProblemView["hints"] }) {
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border font-mono text-xs text-muted-foreground tabular-nums group-aria-expanded/accordion-trigger:border-transparent group-aria-expanded/accordion-trigger:bg-brand group-aria-expanded/accordion-trigger:text-brand-foreground">
                   {hint.order}
                 </span>
-                {HINT_LABELS[i] ?? `Hint ${hint.order}`}
+                {hintLabel(i, hints.length)}
               </span>
             </AccordionTrigger>
             <AccordionContent className="pr-4 pb-5 pl-13 sm:pr-5 sm:pl-14">

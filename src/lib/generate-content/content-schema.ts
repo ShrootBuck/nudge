@@ -63,20 +63,7 @@ export const contentSchema = z.object({
 
 const unsolvableContentSchema = z.object({
   status: z.literal("unsolvable"),
-  reason: generatedTextSchema
-    .trim()
-    .min(1)
-    .max(MAX_REASON_LENGTH)
-    .refine(
-      (reason) =>
-        !/\b(can['']?t|cannot)\s+(honestly\s+)?guarantee\b/i.test(reason) &&
-        !/\bmade[- ]up code\b/i.test(reason) &&
-        !/\bwithin this run\b/i.test(reason),
-      {
-        message:
-          "Unsolvable reason must name a concrete statement or source-access blocker, not lack of confidence.",
-      },
-    ),
+  reason: generatedTextSchema.trim().min(1).max(MAX_REASON_LENGTH),
   hints: z.null(),
   editorial: z.null(),
   solution: z.null(),
@@ -180,17 +167,17 @@ export const problemOutputSchema: OutputSchema = {
           {
             type: "array",
             minItems: 5,
-            maxItems: 5,
+            maxItems: 10,
             description:
-              "Exactly 5 progressive hints, each building on the last.",
+              "5 to 10 progressive hints, each building on the last. The count matches how many distinct ideas the solution needs.",
             items: {
               type: "object",
               properties: {
                 order: {
                   type: "integer",
                   minimum: 1,
-                  maximum: 5,
-                  description: "Hint number, 1 through 5.",
+                  maximum: 10,
+                  description: "Hint number, starting at 1.",
                 },
                 content: {
                   type: "string",
@@ -207,7 +194,7 @@ export const problemOutputSchema: OutputSchema = {
           { type: "null" },
         ],
         description:
-          "If status is 'success', provide exactly 5 progressive hints. Otherwise null.",
+          "If status is 'success', provide 5 to 10 progressive hints. Otherwise null.",
       },
       editorial: {
         anyOf: [

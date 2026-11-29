@@ -46,6 +46,23 @@ export const HINT_LABELS = [
   "The key insight",
 ];
 
+const MIDDLE_HINT_LABELS = HINT_LABELS.slice(1, -1);
+
+/**
+ * Problems have a variable number of hints, so labels follow position: the
+ * first is always the gentle nudge, the last is always the key insight, and
+ * the hints in between spread evenly across the intermediate labels.
+ */
+export function hintLabel(index: number, count: number) {
+  if (index === 0) return HINT_LABELS[0];
+  if (index === count - 1) return HINT_LABELS[HINT_LABELS.length - 1];
+  const middleCount = count - 2;
+  const position = middleCount === 1 ? 0.5 : (index - 1) / (middleCount - 1);
+  return MIDDLE_HINT_LABELS[
+    Math.round(position * (MIDDLE_HINT_LABELS.length - 1))
+  ];
+}
+
 type GenerationState = {
   icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   label: string;

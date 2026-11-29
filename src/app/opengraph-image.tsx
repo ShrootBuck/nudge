@@ -93,7 +93,7 @@ async function getSiteImage() {
         }}
       >
         <div style={{ display: "flex" }}>
-          Five levels of help. You decide when to stop.
+          Increasingly helpful hints. You decide when to stop.
         </div>
         <div
           style={{

@@ -27,7 +27,7 @@ const STEPS = [
   {
     title: "Generate the writeup",
     description:
-      "A model writes five progressive hints, a clean editorial, and a full solution for each problem.",
+      "A model writes increasingly helpful hints, a clean editorial, and a full solution for each problem.",
   },
   {
     title: "Read only what you need",
@@ -88,9 +88,9 @@ export default function AboutPage() {
             <p className="mt-4 text-base/7 text-muted-foreground">
               Reading a full editorial the moment you&apos;re stuck kills the
               learning. A small nudge in the right direction is usually enough
-              to get you going again. Nudge gives you five levels of help, from
-              the gentlest push to the key insight, so you&apos;re always in
-              control of how much you see.
+              to get you going again. Each Nudge hint is a little more helpful
+              than the last, from the gentlest push to the key insight, so
+              you&apos;re always in control of how much you see.
             </p>
           </div>
 

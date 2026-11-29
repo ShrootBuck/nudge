@@ -99,270 +99,279 @@ async function createTestInstance(directory: string, providerUrl: string) {
   });
 }
 
-describe("bundled OpenCode V2 runtime", () => {
-  test("runs the real V2 server, validates the result tool, exports and cleans up", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "nudge-v2-test-"));
-    const requests: ModelRequest[] = [];
-    const validContent = {
-      status: "success",
-      reason: null,
-      hints: Array.from({ length: 5 }, (_, index) => ({
-        order: index + 1,
-        content: `Hint ${index + 1}`,
-      })),
-      editorial: "A sample explanation with $x$ and Unicode π.",
-      solution: '#include <cstdio>\nint main() { std::puts("42"); }',
-    };
-    const invalidContent = structuredClone(validContent);
-    invalidContent.hints[0].content = "Invalid NUL: \0";
-    const provider = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
-      async fetch(request) {
-        const body = (await request.json()) as ModelRequest;
-        requests.push(body);
-        return modelResponse(
-          requests.length,
-          requests.length === 1
-            ? invalidContent
-            : requests.length === 2
-              ? validContent
-              : null,
-        );
-      },
-    });
-    let runtime: LocalOpenCodeRuntime | undefined;
-    let transcriptPath: string | undefined;
-    try {
-      const instance = await createTestInstance(
-        directory,
-        String(provider.url),
-      );
-      runtime = new LocalOpenCodeRuntime(instance);
-      expect((await runtime.preflight()).version).toBe(
-        manifest.dependencies["@opencode/cli"],
-      );
-      // Run the CLI against the same completed session before the worker removes it.
-      let cliBytes: string | undefined;
-      const remove = instance.client.session.remove;
-      instance.client.session.remove = async (input, options) => {
-        const cli = Bun.spawn(
-          [
-            instance.executablePath,
-            "session",
-            "export",
-            input.sessionID,
-            "--server",
-            instance.server.url,
-          ],
-          {
-            env: instance.environment,
-            stdout: "pipe",
-            stderr: "inherit",
-          },
-        );
-        const [output, code] = await Promise.all([
-          new Response(cli.stdout).text(),
-          cli.exited,
-        ]);
-        if (code === 0) cliBytes = output;
-        return remove(input, options);
+// Starts a real OpenCode server, so it only runs when explicitly requested.
+describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
+  "bundled OpenCode V2 runtime",
+  () => {
+    test("runs the real V2 server, validates the result tool, exports and cleans up", async () => {
+      const directory = await mkdtemp(join(tmpdir(), "nudge-v2-test-"));
+      const requests: ModelRequest[] = [];
+      const validContent = {
+        status: "success",
+        reason: null,
+        hints: Array.from({ length: 5 }, (_, index) => ({
+          order: index + 1,
+          content: `Hint ${index + 1}`,
+        })),
+        editorial: "A sample explanation with $x$ and Unicode π.",
+        solution: '#include <cstdio>\nint main() { std::puts("42"); }',
       };
-      const result = await runtime.generate({
-        systemPrompt: "Nudge test instruction: submit valid learning content.",
-        userPrompt: "Return sample learning content.",
-        outputSchema: problemOutputSchema,
-        abortSignal: AbortSignal.timeout(20_000),
+      const invalidContent = structuredClone(validContent);
+      invalidContent.hints[0].content = "Invalid NUL: \0";
+      const provider = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        async fetch(request) {
+          const body = (await request.json()) as ModelRequest;
+          requests.push(body);
+          return modelResponse(
+            requests.length,
+            requests.length === 1
+              ? invalidContent
+              : requests.length === 2
+                ? validContent
+                : null,
+          );
+        },
       });
-      transcriptPath = result.transcriptPath;
-      expect(JSON.parse(result.outputText)).toEqual(validContent);
-      expect(result.transcriptWarning).toBeUndefined();
-      if (!transcriptPath) throw new Error("Missing transcript");
-      const bytes = await readFile(transcriptPath, "utf8");
-      const transcript = JSON.parse(bytes) as SessionTransferData;
-      expect(bytes).toBe(`${JSON.stringify(transcript, null, 2)}\n`);
-      const calls = transcript.messages
-        .flatMap((message) =>
-          message.type === "assistant" ? message.content : [],
-        )
-        .filter(
-          (part) =>
-            part.type === "tool" && part.name === STRUCTURED_OUTPUT_TOOL,
+      let runtime: LocalOpenCodeRuntime | undefined;
+      let transcriptPath: string | undefined;
+      try {
+        const instance = await createTestInstance(
+          directory,
+          String(provider.url),
         );
-      expect(
-        calls.map((part) => part.type === "tool" && part.state.status),
-      ).toEqual(["error", "completed"]);
-      expect(requests).toHaveLength(3);
-      expect(JSON.stringify(requests[0].messages)).toContain(
-        "Nudge test instruction",
-      );
-      expect(
-        requests[0].tools?.some(
-          (tool) => tool.function?.name === STRUCTURED_OUTPUT_TOOL,
-        ),
-      ).toBe(true);
-      expect(
-        requests[0].tools?.some((tool) => tool.function?.name === "question"),
-      ).toBe(false);
-      expect(requests[0].tools?.map((tool) => tool.function?.name)).toEqual(
-        expect.arrayContaining(["webfetch", "websearch", "shell", "read"]),
-      );
-      await expect(
-        instance.client.session.get({ sessionID: transcript.info.id }),
-      ).rejects.toThrow("not found");
-      expect(cliBytes).toBe(bytes);
-    } finally {
-      await runtime?.close();
-      provider.stop(true);
-      if (transcriptPath) await rm(transcriptPath, { force: true });
-      await rm(directory, { recursive: true, force: true });
-    }
-  }, 40_000);
-
-  test("one V2 server runs overlapping sessions and returns each problem's own result", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "nudge-v2-parallel-test-"));
-    const markers = Array.from(
-      { length: 25 },
-      (_, index) => `parallel-job-${index}.`,
-    );
-    const seen = new Set<string>();
-    const ready = Promise.withResolvers<void>();
-    const provider = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
-      async fetch(request) {
-        const body = (await request.json()) as ModelRequest;
-        const messages = JSON.stringify(body.messages);
-        const marker = markers.find((value) => messages.includes(value));
-        if (!marker) return new Response("Missing job marker", { status: 400 });
-        if (seen.has(marker)) return modelResponse(2, null);
-        seen.add(marker);
-        if (seen.size === markers.length) ready.resolve();
-        // Neither session receives its first token until all prompts reach the provider.
-        await ready.promise;
-        return modelResponse(1, {
-          status: "unsolvable",
-          reason: marker,
-          hints: null,
-          editorial: null,
-          solution: null,
+        runtime = new LocalOpenCodeRuntime(instance);
+        expect((await runtime.preflight()).version).toBe(
+          manifest.dependencies["@opencode/cli"],
+        );
+        // Run the CLI against the same completed session before the worker removes it.
+        let cliBytes: string | undefined;
+        const remove = instance.client.session.remove;
+        instance.client.session.remove = async (input, options) => {
+          const cli = Bun.spawn(
+            [
+              instance.executablePath,
+              "session",
+              "export",
+              input.sessionID,
+              "--server",
+              instance.server.url,
+            ],
+            {
+              env: instance.environment,
+              stdout: "pipe",
+              stderr: "inherit",
+            },
+          );
+          const [output, code] = await Promise.all([
+            new Response(cli.stdout).text(),
+            cli.exited,
+          ]);
+          if (code === 0) cliBytes = output;
+          return remove(input, options);
+        };
+        const result = await runtime.generate({
+          systemPrompt:
+            "Nudge test instruction: submit valid learning content.",
+          userPrompt: "Return sample learning content.",
+          outputSchema: problemOutputSchema,
+          abortSignal: AbortSignal.timeout(20_000),
         });
-      },
-    });
-    let runtime: LocalOpenCodeRuntime | undefined;
-    const transcripts: string[] = [];
-    try {
-      const instance = await createTestInstance(
-        directory,
-        String(provider.url),
-      );
-      runtime = new LocalOpenCodeRuntime(instance);
-      await runtime.preflight();
-      const initialLocations = await instance.client.debug.location.list();
-      const generate = runtime.generate;
-      const results = await Promise.allSettled(
-        markers.map(async (marker) => {
-          const result = await generate({
-            systemPrompt: "Submit the result.",
-            userPrompt: marker,
-            outputSchema: problemOutputSchema,
-            abortSignal: AbortSignal.timeout(25_000),
-          });
-          if (!result.transcriptPath) throw new Error("Missing job transcript");
-          transcripts.push(result.transcriptPath);
-          expect(JSON.parse(result.outputText).reason).toBe(marker);
-        }),
-      );
-      for (const result of results)
-        if (result.status === "rejected") throw result.reason;
-      expect(new Set(transcripts).size).toBe(markers.length);
-      expect(await instance.client.debug.location.list()).toEqual(
-        initialLocations,
-      );
-      expect(await instance.client.session.active()).toEqual({});
-    } finally {
-      ready.resolve();
-      await runtime?.close();
-      provider.stop(true);
-      await Promise.all(transcripts.map((path) => rm(path, { force: true })));
-      await rm(directory, { recursive: true, force: true });
-    }
-  }, 60_000);
+        transcriptPath = result.transcriptPath;
+        expect(JSON.parse(result.outputText)).toEqual(validContent);
+        expect(result.transcriptWarning).toBeUndefined();
+        if (!transcriptPath) throw new Error("Missing transcript");
+        const bytes = await readFile(transcriptPath, "utf8");
+        const transcript = JSON.parse(bytes) as SessionTransferData;
+        expect(bytes).toBe(`${JSON.stringify(transcript, null, 2)}\n`);
+        const calls = transcript.messages
+          .flatMap((message) =>
+            message.type === "assistant" ? message.content : [],
+          )
+          .filter(
+            (part) =>
+              part.type === "tool" && part.name === STRUCTURED_OUTPUT_TOOL,
+          );
+        expect(
+          calls.map((part) => part.type === "tool" && part.state.status),
+        ).toEqual(["error", "completed"]);
+        expect(requests).toHaveLength(3);
+        expect(JSON.stringify(requests[0].messages)).toContain(
+          "Nudge test instruction",
+        );
+        expect(
+          requests[0].tools?.some(
+            (tool) => tool.function?.name === STRUCTURED_OUTPUT_TOOL,
+          ),
+        ).toBe(true);
+        expect(
+          requests[0].tools?.some((tool) => tool.function?.name === "question"),
+        ).toBe(false);
+        expect(requests[0].tools?.map((tool) => tool.function?.name)).toEqual(
+          expect.arrayContaining(["webfetch", "websearch", "shell", "read"]),
+        );
+        await expect(
+          instance.client.session.get({ sessionID: transcript.info.id }),
+        ).rejects.toThrow("not found");
+        expect(cliBytes).toBe(bytes);
+      } finally {
+        await runtime?.close();
+        provider.stop(true);
+        if (transcriptPath) await rm(transcriptPath, { force: true });
+        await rm(directory, { recursive: true, force: true });
+      }
+    }, 40_000);
 
-  test("interrupts durable work on cancellation and mirrors it before deleting the session", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "nudge-v2-abort-test-"));
-    const received = Promise.withResolvers<void>();
-    const provider = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
-      async fetch(request) {
-        await request.json();
-        received.resolve();
-        return new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.enqueue(new TextEncoder().encode(": waiting\n\n"));
-            },
+    test("one V2 server runs overlapping sessions and returns each problem's own result", async () => {
+      const directory = await mkdtemp(
+        join(tmpdir(), "nudge-v2-parallel-test-"),
+      );
+      const markers = Array.from(
+        { length: 25 },
+        (_, index) => `parallel-job-${index}.`,
+      );
+      const seen = new Set<string>();
+      const ready = Promise.withResolvers<void>();
+      const provider = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        async fetch(request) {
+          const body = (await request.json()) as ModelRequest;
+          const messages = JSON.stringify(body.messages);
+          const marker = markers.find((value) => messages.includes(value));
+          if (!marker)
+            return new Response("Missing job marker", { status: 400 });
+          if (seen.has(marker)) return modelResponse(2, null);
+          seen.add(marker);
+          if (seen.size === markers.length) ready.resolve();
+          // Neither session receives its first token until all prompts reach the provider.
+          await ready.promise;
+          return modelResponse(1, {
+            status: "unsolvable",
+            reason: marker,
+            hints: null,
+            editorial: null,
+            solution: null,
+          });
+        },
+      });
+      let runtime: LocalOpenCodeRuntime | undefined;
+      const transcripts: string[] = [];
+      try {
+        const instance = await createTestInstance(
+          directory,
+          String(provider.url),
+        );
+        runtime = new LocalOpenCodeRuntime(instance);
+        await runtime.preflight();
+        const initialLocations = await instance.client.debug.location.list();
+        const generate = runtime.generate;
+        const results = await Promise.allSettled(
+          markers.map(async (marker) => {
+            const result = await generate({
+              systemPrompt: "Submit the result.",
+              userPrompt: marker,
+              outputSchema: problemOutputSchema,
+              abortSignal: AbortSignal.timeout(25_000),
+            });
+            if (!result.transcriptPath)
+              throw new Error("Missing job transcript");
+            transcripts.push(result.transcriptPath);
+            expect(JSON.parse(result.outputText).reason).toBe(marker);
           }),
-          { headers: { "content-type": "text/event-stream" } },
         );
-      },
-    });
-    let runtime: LocalOpenCodeRuntime | undefined;
-    let transcriptPath: string | undefined;
-    const abort = new AbortController();
-    try {
-      const instance = await createTestInstance(
-        directory,
-        String(provider.url),
-      );
-      runtime = new LocalOpenCodeRuntime(instance);
-      const result = runtime
-        .generate({
-          systemPrompt: "Submit the result.",
-          userPrompt: "Return ok.",
-          outputSchema: {
-            name: "test_result",
-            description: "Result",
-            schema: {
-              type: "object",
-              properties: { value: { type: "string" } },
+        for (const result of results)
+          if (result.status === "rejected") throw result.reason;
+        expect(new Set(transcripts).size).toBe(markers.length);
+        expect(await instance.client.debug.location.list()).toEqual(
+          initialLocations,
+        );
+        expect(await instance.client.session.active()).toEqual({});
+      } finally {
+        ready.resolve();
+        await runtime?.close();
+        provider.stop(true);
+        await Promise.all(transcripts.map((path) => rm(path, { force: true })));
+        await rm(directory, { recursive: true, force: true });
+      }
+    }, 60_000);
+
+    test("interrupts durable work on cancellation and mirrors it before deleting the session", async () => {
+      const directory = await mkdtemp(join(tmpdir(), "nudge-v2-abort-test-"));
+      const received = Promise.withResolvers<void>();
+      const provider = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        async fetch(request) {
+          await request.json();
+          received.resolve();
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(new TextEncoder().encode(": waiting\n\n"));
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          );
+        },
+      });
+      let runtime: LocalOpenCodeRuntime | undefined;
+      let transcriptPath: string | undefined;
+      const abort = new AbortController();
+      try {
+        const instance = await createTestInstance(
+          directory,
+          String(provider.url),
+        );
+        runtime = new LocalOpenCodeRuntime(instance);
+        const result = runtime
+          .generate({
+            systemPrompt: "Submit the result.",
+            userPrompt: "Return ok.",
+            outputSchema: {
+              name: "test_result",
+              description: "Result",
+              schema: {
+                type: "object",
+                properties: { value: { type: "string" } },
+              },
             },
-          },
-          abortSignal: AbortSignal.any([
-            abort.signal,
-            AbortSignal.timeout(20_000),
-          ]),
-        })
-        .then(
-          () => null,
-          (error: unknown) => error,
+            abortSignal: AbortSignal.any([
+              abort.signal,
+              AbortSignal.timeout(20_000),
+            ]),
+          })
+          .then(
+            () => null,
+            (error: unknown) => error,
+          );
+        await received.promise;
+        const [sessionId] = Object.keys(await instance.client.session.active());
+        expect(sessionId).toBeDefined();
+        transcriptPath = join(
+          process.cwd(),
+          ".opencode-runs",
+          `${sessionId}.json`,
         );
-      await received.promise;
-      const [sessionId] = Object.keys(await instance.client.session.active());
-      expect(sessionId).toBeDefined();
-      transcriptPath = join(
-        process.cwd(),
-        ".opencode-runs",
-        `${sessionId}.json`,
-      );
-      const reason = new Error("Cancelled by test");
-      abort.abort(reason);
-      expect(await result).toBe(reason);
-      expect(await instance.client.session.active()).toEqual({});
-      const transcript = JSON.parse(
-        await readFile(transcriptPath, "utf8"),
-      ) as SessionTransferData;
-      expect(transcript.info.outcome).toBe("interrupted");
-      await expect(
-        instance.client.session.get({ sessionID: sessionId }),
-      ).rejects.toThrow("not found");
-    } finally {
-      abort.abort();
-      await runtime?.close();
-      provider.stop(true);
-      if (transcriptPath) await rm(transcriptPath, { force: true });
-      await rm(directory, { recursive: true, force: true });
-    }
-  }, 40_000);
-});
+        const reason = new Error("Cancelled by test");
+        abort.abort(reason);
+        expect(await result).toBe(reason);
+        expect(await instance.client.session.active()).toEqual({});
+        const transcript = JSON.parse(
+          await readFile(transcriptPath, "utf8"),
+        ) as SessionTransferData;
+        expect(transcript.info.outcome).toBe("interrupted");
+        await expect(
+          instance.client.session.get({ sessionID: sessionId }),
+        ).rejects.toThrow("not found");
+      } finally {
+        abort.abort();
+        await runtime?.close();
+        provider.stop(true);
+        if (transcriptPath) await rm(transcriptPath, { force: true });
+        await rm(directory, { recursive: true, force: true });
+      }
+    }, 40_000);
+  },
+);

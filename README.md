@@ -65,6 +65,12 @@ TEST_MIGRATION_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/nudge_migration
 
 The test creates and removes its own schema. It checks fresh initialization, repeat startup, applying a new migration while preserving data, and refusing to start after a migration failure.
 
+The end-to-end OpenCode runtime test starts a real OpenCode server against a fake model provider, so it is also opt-in. Run it after changing the generation pipeline:
+
+```bash
+TEST_OPENCODE_RUNTIME=1 bun test tests/opencode-runtime.test.ts
+```
+
 ## What is this?
 
 Most editorial sites give you the whole answer or nothing. Nudge sits in between: every problem has **progressive hints** that go from a gentle nudge toward the right area all the way to the key insight, plus a prose editorial and the full solution when you're ready.

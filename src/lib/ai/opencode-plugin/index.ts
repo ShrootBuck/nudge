@@ -37,7 +37,7 @@ export default Plugin.define({
           ])
           .optional()
           .describe(
-            "Five progressive hints: [{order: 1, content: 'Markdown'}, ...]",
+            "5 to 10 progressive hints: [{order: 1, content: 'Markdown'}, ...]",
           ),
         editorial: z
           .string()
