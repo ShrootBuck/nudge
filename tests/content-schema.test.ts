@@ -17,6 +17,21 @@ const validContent = {
   solution: "int main() { char c = '\\0'; }\n",
 };
 
+test("asks the generator to correct stray controls while preserving Markdown whitespace", () => {
+  for (const control of ["\u0007", "\u000f", "\u001b", "\u007f"]) {
+    expect(
+      problemResultSchema.safeParse({
+        ...validContent,
+        editorial: `a${control}b`,
+      }).success,
+    ).toBe(false);
+  }
+  expect(
+    problemResultSchema.safeParse({ ...validContent, editorial: "a\r\n\tb" })
+      .success,
+  ).toBe(true);
+});
+
 test("rejects empty C++ submissions after unwrapping Markdown", () => {
   const setup = [
     "#include <bits/stdc++.h>",

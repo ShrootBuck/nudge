@@ -4,7 +4,7 @@ import { renderMarkdown } from "./markdown";
 import { parseSolutionContent } from "./problem-solution";
 
 // Bump whenever the parser, sanitizer, math renderer, or highlighting output changes.
-export const PREPARED_CONTENT_VERSION = 4;
+export const PREPARED_CONTENT_VERSION = 5;
 
 export type ProblemContentSource = {
   hints: { order: number; content: string }[];

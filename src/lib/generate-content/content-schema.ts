@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OutputSchema } from "../ai";
+import { markdownTextPattern } from "../markdown-text";
 import { isEmptyCppSolution, parseSolutionContent } from "../problem-solution";
 
 const MAX_HINT_LENGTH = 10_000;
@@ -8,12 +9,10 @@ const MAX_EDITORIAL_LENGTH = 100_000;
 const MAX_SOLUTION_LENGTH = 200_000;
 const MAX_REASON_LENGTH = 2_000;
 
-// JSON permits escaped NUL characters, but PostgreSQL text does not.
-// Validate before trimming so a forbidden character can never be hidden.
-const POSTGRES_TEXT_PATTERN = "^[^\\u0000]*$";
-const generatedTextSchema = z.string().refine((text) => !text.includes("\0"), {
+// Check the original string before trimming so the model can correct bad output.
+const generatedTextSchema = z.string().regex(new RegExp(markdownTextPattern), {
   message:
-    "Generated text must not contain NUL (U+0000) characters; use $ or $$ for LaTeX delimiters.",
+    "Remove control characters, including NUL (U+0000). Tabs and line breaks are allowed.",
 });
 
 const hintSchema = z.object({
@@ -161,7 +160,7 @@ export const problemOutputSchema: OutputSchema = {
         anyOf: [
           {
             type: "string",
-            pattern: POSTGRES_TEXT_PATTERN,
+            pattern: markdownTextPattern,
             minLength: 1,
             maxLength: MAX_REASON_LENGTH,
           },
@@ -189,7 +188,7 @@ export const problemOutputSchema: OutputSchema = {
                 },
                 title: {
                   type: "string",
-                  pattern: POSTGRES_TEXT_PATTERN,
+                  pattern: markdownTextPattern,
                   minLength: 1,
                   maxLength: MAX_HINT_TITLE_LENGTH,
                   description:
@@ -197,7 +196,7 @@ export const problemOutputSchema: OutputSchema = {
                 },
                 content: {
                   type: "string",
-                  pattern: POSTGRES_TEXT_PATTERN,
+                  pattern: markdownTextPattern,
                   minLength: 1,
                   maxLength: MAX_HINT_LENGTH,
                   description: "Markdown hint text.",
@@ -216,7 +215,7 @@ export const problemOutputSchema: OutputSchema = {
         anyOf: [
           {
             type: "string",
-            pattern: POSTGRES_TEXT_PATTERN,
+            pattern: markdownTextPattern,
             minLength: 1,
             maxLength: MAX_EDITORIAL_LENGTH,
           },
@@ -229,7 +228,7 @@ export const problemOutputSchema: OutputSchema = {
         anyOf: [
           {
             type: "string",
-            pattern: POSTGRES_TEXT_PATTERN,
+            pattern: markdownTextPattern,
             minLength: 1,
             maxLength: MAX_SOLUTION_LENGTH,
           },

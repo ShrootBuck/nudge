@@ -2,6 +2,7 @@ import pierreDark from "@pierre/highlights/themes/pierre-dark";
 import pierreLight from "@pierre/highlights/themes/pierre-light";
 import { createHighlightsPlugin } from "@pierre/words/highlights";
 import { createHtmlRenderer } from "@pierre/words/html";
+import { cleanMarkdownText } from "./markdown-text";
 
 // Light and dark colors ship in one pass via CSS light-dark(), which follows
 // the `color-scheme` that the theme script sets on <html>.
@@ -102,7 +103,7 @@ export function renderMarkdown(
   });
   try {
     return renderer
-      .render(source, false)
+      .render(cleanMarkdownText(source), false)
       .html.replace(
         CODE_HEADER_LANGUAGE,
         (_, open: string, language: string) =>

@@ -69,6 +69,20 @@ describe("persisted problem preparation", () => {
     }
   });
 
+  test("renders stored text with stray controls like normal Markdown whitespace", async () => {
+    const hint = "Consider the coordinates $(x, y)$, then use the next move.";
+    const prepareHint = async (content: string) =>
+      (
+        await prepareProblemContent({
+          ...source,
+          hints: [{ order: 1, content }],
+        })
+      ).hints[0].html;
+    const expected = await prepareHint(hint);
+    expect(expected).toContain('data-markdown="math"');
+    expect(await prepareHint(hint.replace(", ", ",\u000f"))).toBe(expected);
+  });
+
   test("prepares prose solutions and sanitizes content before persisting HTML", async () => {
     const prepared = await prepareProblemContent({
       hints: [],
