@@ -1,5 +1,13 @@
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { createPageMetadata } from "@/lib/site-metadata";
 import { HINT_LABELS } from "../problem/[contestId]/[index]/problem-view-types";
 
@@ -50,16 +58,25 @@ export default function AboutPage() {
             Sync is automated. Generation runs locally.
           </p>
 
-          <ol className="mt-6 grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="p-5">
-                <span className="flex size-6 items-center justify-center rounded-sm border border-border font-mono text-xs text-muted-foreground tabular-nums">
-                  {i + 1}
-                </span>
-                <h3 className="mt-4 text-base font-medium">{step.title}</h3>
-                <p className="mt-2 text-sm/6 text-muted-foreground">
-                  {step.description}
-                </p>
+              <li key={step.title} className="flex">
+                <Card className="w-full">
+                  <CardHeader className="gap-2">
+                    <Badge
+                      variant="outline"
+                      className="mb-2 font-mono tabular-nums"
+                    >
+                      {i + 1}
+                    </Badge>
+                    <CardTitle>
+                      <h3>{step.title}</h3>
+                    </CardTitle>
+                    <CardDescription className="text-sm/6">
+                      {step.description}
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
               </li>
             ))}
           </ol>
@@ -96,18 +113,20 @@ export default function AboutPage() {
         </section>
 
         <section className="mt-16">
-          <a
-            href="https://github.com/ShrootBuck/nudge"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted"
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={
+              <a
+                href="https://github.com/ShrootBuck/nudge"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
           >
             View the source on GitHub
-            <ArrowUpRight
-              className="size-4 text-muted-foreground"
-              strokeWidth={1.5}
-            />
-          </a>
+            <ArrowUpRight data-icon="inline-end" />
+          </Button>
         </section>
       </div>
     </main>

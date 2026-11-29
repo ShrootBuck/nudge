@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
 import { GitHubIcon } from "@/components/github-icon";
+import { Button } from "@/components/ui/button";
 import { NAV_LINKS } from "@/lib/nav-links";
 
 export function Footer() {
@@ -36,15 +37,22 @@ export function Footer() {
                 {link.label}
               </Link>
             ))}
-            <a
-              href="https://github.com/ShrootBuck/nudge"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
+            <Button
+              variant="ghost"
+              size="icon"
+              nativeButton={false}
+              className="text-muted-foreground"
+              render={
+                <a
+                  href="https://github.com/ShrootBuck/nudge"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
             >
+              <GitHubIcon />
               <span className="sr-only">GitHub</span>
-              <GitHubIcon className="size-4" />
-            </a>
+            </Button>
           </nav>
         </div>
       </div>

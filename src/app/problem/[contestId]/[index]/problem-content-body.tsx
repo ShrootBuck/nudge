@@ -1,14 +1,17 @@
 "use client";
 
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  BookOpenText,
-  Code2,
-  Lightbulb,
-} from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpenText, Code2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { cfProblemUrl, cn } from "@/lib/utils";
 import {
   ProblemFooterLinks,
@@ -16,7 +19,7 @@ import {
   ReportSection,
   ReviewSection,
 } from "./problem-actions-panel";
-import { CollapsibleSection, HintCard, SectionIntro } from "./problem-cards";
+import { CollapsibleSection, ProblemHints } from "./problem-cards";
 import { ProblemMarkdown } from "./problem-markdown";
 import {
   generationState,
@@ -26,9 +29,6 @@ import {
 } from "./problem-view-types";
 
 export function ProblemContentBody({ problem }: { problem: ProblemView }) {
-  const [showEditorial, setShowEditorial] = useState(false);
-  const [showSolution, setShowSolution] = useState(false);
-
   const cfUrl = cfProblemUrl(problem.contestId, problem.index);
   const hasContent = problem.runState === "SUCCEEDED";
   const isUnsolvable = problem.reviewStatus === "UNSOLVABLE";
@@ -43,167 +43,140 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
   return (
     <main id="main-content" tabIndex={-1} className="pb-20">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <nav className="mb-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        <nav className="mb-6">
+          <Button
+            variant="ghost"
+            nativeButton={false}
+            className="-ml-2.5 text-muted-foreground"
+            render={<Link href="/" />}
           >
-            <ArrowLeft className="size-4" strokeWidth={1.5} />
+            <ArrowLeft data-icon="inline-start" />
             All problems
-          </Link>
+          </Button>
         </nav>
 
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-              <ProblemMetaRow problem={problem} hasContent={hasContent} />
-
-              {showGenerationBadge && (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5",
-                    state.toneClassName,
-                  )}
-                >
-                  <StateIcon
-                    className={cn("size-3.5", state.animate && "animate-spin")}
-                    strokeWidth={1.5}
-                  />
-                  {state.label}
-                </span>
-              )}
-            </div>
+            <ProblemMetaRow
+              problem={problem}
+              hasContent={hasContent}
+              status={
+                showGenerationBadge ? (
+                  <Badge variant="outline" className={state.toneClassName}>
+                    <StateIcon
+                      data-icon="inline-start"
+                      className={cn(state.animate && "animate-spin")}
+                    />
+                    {state.label}
+                  </Badge>
+                ) : undefined
+              }
+            />
 
             <h1 className="mt-4 max-w-3xl break-words text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.12]">
               {problem.name}
             </h1>
 
-            <p className="mt-4 max-w-2xl text-base/7 text-muted-foreground">
-              Hints first, then the editorial and the code when you want them
-            </p>
-
             {problem.tags.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2">
                 {problem.tags.map((tag) => (
-                  <Link
+                  <Badge
                     key={tag}
-                    href={`/?tag=${encodeURIComponent(tag)}`}
-                    className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+                    variant="outline"
+                    className="h-7 px-2.5 text-muted-foreground"
+                    render={<Link href={`/?tag=${encodeURIComponent(tag)}`} />}
                   >
                     {tag}
-                  </Link>
+                  </Badge>
                 ))}
               </div>
             )}
           </div>
 
           <div className="flex flex-col gap-3">
-            <a
-              href={cfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            <Button
+              size="lg"
+              nativeButton={false}
+              className="w-full"
+              render={
+                <a href={cfUrl} target="_blank" rel="noopener noreferrer" />
+              }
             >
               Open on Codeforces
-              <ArrowUpRight className="size-4" strokeWidth={1.5} />
-            </a>
+              <ArrowUpRight data-icon="inline-end" />
+            </Button>
 
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p
-                className={cn(
-                  "flex items-center gap-2 text-sm font-medium",
-                  review.toneClassName,
-                )}
-              >
-                <ReviewIcon className="size-4 shrink-0" strokeWidth={1.5} />
-                {review.label}
-              </p>
-              <p className="mt-2 text-sm/6 text-muted-foreground">
-                {review.summary}
-              </p>
-            </div>
+            <Card size="sm">
+              <CardHeader>
+                <CardTitle
+                  className={cn(
+                    "flex items-center gap-2 text-sm",
+                    review.toneClassName,
+                  )}
+                >
+                  <ReviewIcon className="size-4 shrink-0" />
+                  {review.label}
+                </CardTitle>
+                <CardDescription>{review.summary}</CardDescription>
+              </CardHeader>
+            </Card>
           </div>
         </header>
 
         {!hasContent && (
-          <StatusNotice
-            icon={
-              <StateIcon
-                className={cn(
-                  "size-5",
-                  state.toneClassName,
-                  state.animate && "animate-spin",
-                )}
-                strokeWidth={1.5}
-              />
-            }
-            title={state.label}
-            description={state.description}
-          >
-            {problem.lastGenerationError && (
-              <div className="mt-4 border-t border-border pt-4">
-                <p className="text-xs text-muted-foreground">
-                  Generation message
-                </p>
-                <p className="mt-2 whitespace-pre-wrap break-words font-mono text-xs/6 text-foreground/80">
-                  {problem.lastGenerationError}
-                </p>
-              </div>
-            )}
-          </StatusNotice>
+          <Alert className="mt-12 p-4 sm:p-5">
+            <StateIcon className={cn(state.animate && "animate-spin")} />
+            <AlertTitle>{state.label}</AlertTitle>
+            <AlertDescription>
+              <p>{state.description}</p>
+              {problem.lastGenerationError && (
+                <>
+                  <Separator className="my-4" />
+                  <p className="text-xs">Generation message</p>
+                  <p className="mt-2 whitespace-pre-wrap break-words font-mono text-xs/6 text-foreground/80">
+                    {problem.lastGenerationError}
+                  </p>
+                </>
+              )}
+            </AlertDescription>
+          </Alert>
         )}
 
         {hasContent && problem.reviewStatus === "INCORRECT" && (
-          <StatusNotice
-            icon={
-              <ReviewIcon
-                className={cn("size-5", review.toneClassName)}
-                strokeWidth={1.5}
-              />
-            }
-            title="The current solution is marked incorrect"
-            description="Someone reviewed this output and the generated solution did not pass. Use the hints, editorial, and code with care until the content is regenerated or fixed."
-          />
+          <Alert variant="destructive" className="mt-12 p-4 sm:p-5">
+            <ReviewIcon />
+            <AlertTitle>The current solution is marked incorrect</AlertTitle>
+            <AlertDescription>
+              Someone reviewed this output and the generated solution did not
+              pass. Use the hints, editorial, and code with care until the
+              content is regenerated or fixed.
+            </AlertDescription>
+          </Alert>
         )}
 
         {hasContent && isUnsolvable && (
-          <StatusNotice
-            icon={
-              <ReviewIcon
-                className={cn("size-5", review.toneClassName)}
-                strokeWidth={1.5}
-              />
-            }
-            title="The model cannot solve this problem reliably"
-            description="It may still write a plausible-looking solution, but that solution does not reliably pass. Treat all generated content with extra skepticism."
-          />
+          <Alert className="mt-12 p-4 sm:p-5">
+            <ReviewIcon />
+            <AlertTitle>
+              The model cannot solve this problem reliably
+            </AlertTitle>
+            <AlertDescription>
+              It may still write a plausible-looking solution, but that solution
+              does not reliably pass. Treat all generated content with extra
+              skepticism.
+            </AlertDescription>
+          </Alert>
         )}
 
         {hasContent && (
           <div className="mt-12 flex flex-col gap-4">
-            {problem.hints.length > 0 && (
-              <section className="overflow-hidden rounded-xl border border-border bg-card">
-                <SectionIntro
-                  title="Hints"
-                  description="Open one at a time, only as far as you need"
-                  icon={Lightbulb}
-                />
-
-                <div className="divide-y divide-border border-t border-border">
-                  {problem.hints.map((hint, i) => (
-                    <HintCard key={hint.id} hint={hint} index={i} />
-                  ))}
-                </div>
-              </section>
-            )}
+            {problem.hints.length > 0 && <ProblemHints hints={problem.hints} />}
 
             {problem.editorial && (
               <CollapsibleSection
-                open={showEditorial}
-                onToggle={() => setShowEditorial(!showEditorial)}
+                icon={BookOpenText}
                 title="Editorial"
                 description="The whole argument, complexity included"
-                icon={BookOpenText}
               >
                 <ProblemMarkdown html={problem.editorial.html} />
               </CollapsibleSection>
@@ -211,11 +184,9 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
 
             {problem.solution && (
               <CollapsibleSection
-                open={showSolution}
-                onToggle={() => setShowSolution(!showSolution)}
+                icon={Code2}
                 title="Solution"
                 description={solutionSectionDescription(problem.reviewStatus)}
-                icon={Code2}
               >
                 <ProblemMarkdown
                   html={problem.solution.html}
@@ -241,32 +212,5 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
         </div>
       </div>
     </main>
-  );
-}
-
-function StatusNotice({
-  icon,
-  title,
-  description,
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <section className="mt-12 rounded-xl border border-border bg-card p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-medium">{title}</h2>
-          <p className="mt-1 max-w-2xl text-sm/6 text-muted-foreground">
-            {description}
-          </p>
-          {children}
-        </div>
-      </div>
-    </section>
   );
 }

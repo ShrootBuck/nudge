@@ -1,5 +1,15 @@
 import { ArrowUpRight, Bug, Mail } from "lucide-react";
 import type { Metadata } from "next";
+import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { createPageMetadata } from "@/lib/site-metadata";
 
 export const metadata: Metadata = createPageMetadata({
@@ -22,7 +32,7 @@ export default function ContactPage() {
           </p>
         </header>
 
-        <section className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <ItemGroup>
           <ContactRow
             icon={Bug}
             title="Open an issue"
@@ -37,7 +47,7 @@ export default function ContactPage() {
             href="mailto:contact@zaydkrunz.com"
             linkLabel="contact@zaydkrunz.com"
           />
-        </section>
+        </ItemGroup>
 
         <section className="mt-16">
           <h2 className="text-lg font-medium">Want to contribute?</h2>
@@ -46,18 +56,21 @@ export default function ContactPage() {
             improving the hint quality, or adding a new feature, pull requests
             are welcome.
           </p>
-          <a
-            href="https://github.com/ShrootBuck/nudge"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted"
+          <Button
+            variant="outline"
+            nativeButton={false}
+            className="mt-6"
+            render={
+              <a
+                href="https://github.com/ShrootBuck/nudge"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
           >
             View repository
-            <ArrowUpRight
-              className="size-4 text-muted-foreground"
-              strokeWidth={1.5}
-            />
-          </a>
+            <ArrowUpRight data-icon="inline-end" />
+          </Button>
         </section>
       </div>
     </main>
@@ -71,34 +84,40 @@ function ContactRow({
   href,
   linkLabel,
 }: {
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
   href: string;
   linkLabel: string;
 }) {
+  const external = !href.startsWith("mailto:");
   return (
-    <div className="flex items-start gap-3 p-5">
-      <Icon
-        className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
-        strokeWidth={1.5}
-      />
-      <div className="min-w-0">
-        <h3 className="text-base font-medium">{title}</h3>
-        <p className="mt-1 text-sm/6 text-muted-foreground">{description}</p>
-        <a
-          href={href}
-          target={href.startsWith("mailto:") ? undefined : "_blank"}
-          rel={href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
-          className="mt-3 inline-flex max-w-full items-center gap-1.5 break-all text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground/40"
+    <Item variant="outline" role="listitem" className="bg-card p-5">
+      <ItemMedia variant="icon" className="text-muted-foreground">
+        <Icon />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle className="text-base">{title}</ItemTitle>
+        <ItemDescription className="line-clamp-none">
+          {description}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions className="basis-full pl-10.5 sm:basis-auto sm:pl-0">
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={
+            <a
+              href={href}
+              target={external ? "_blank" : undefined}
+              rel={external ? "noopener noreferrer" : undefined}
+            />
+          }
         >
           {linkLabel}
-          <ArrowUpRight
-            className="size-3.5 shrink-0 text-muted-foreground"
-            strokeWidth={1.5}
-          />
-        </a>
-      </div>
-    </div>
+          <ArrowUpRight data-icon="inline-end" />
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }

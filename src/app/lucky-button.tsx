@@ -4,6 +4,7 @@ import { Dices } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { getRandomProblem } from "./actions";
 
 export function LuckyButton() {
@@ -37,8 +38,12 @@ export function LuckyButton() {
         disabled={isPending}
         className="h-10 gap-2 px-4 has-data-[icon=inline-start]:pl-3"
       >
-        <Dices data-icon="inline-start" strokeWidth={1.5} />
-        {isPending ? "Picking a problem…" : "Open a random problem"}
+        {isPending ? (
+          <Spinner data-icon="inline-start" />
+        ) : (
+          <Dices data-icon="inline-start" />
+        )}
+        {isPending ? "Picking a problem" : "Open a random problem"}
       </Button>
       {error && (
         <output className="text-sm text-muted-foreground">{error}</output>

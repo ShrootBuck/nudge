@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Check,
   ChevronDown,
   ListFilter,
   Search,
@@ -50,7 +49,6 @@ import {
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { MAX_PROBLEM_INPUT_LENGTH } from "@/lib/codeforces-problem";
-import { cn } from "@/lib/utils";
 import {
   DEFAULT_PROBLEM_SORT,
   PROBLEM_SORT_OPTIONS,
@@ -378,19 +376,10 @@ export function ProblemFilters({
                 value={tag}
                 onSelect={() => toggleTag(tag)}
                 disabled={disabled}
+                data-checked={selected}
                 aria-label={`${tag}${selected ? ", selected" : ""}`}
                 className="cursor-pointer"
               >
-                <span
-                  className={cn(
-                    "flex size-4 items-center justify-center rounded border",
-                    selected
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border",
-                  )}
-                >
-                  {selected && <Check />}
-                </span>
                 <span className="truncate">{tag}</span>
               </CommandItem>
             );

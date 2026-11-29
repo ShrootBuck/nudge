@@ -13,7 +13,6 @@ export default function ProblemLoading() {
           <div className="flex flex-col gap-4">
             <Skeleton className="h-4 w-48" />
             <Skeleton className="h-10 w-full max-w-lg" />
-            <Skeleton className="h-5 w-full max-w-md" />
             <div className="mt-2 flex gap-2">
               <Skeleton className="h-7 w-24" />
               <Skeleton className="h-7 w-20" />

@@ -1,181 +1,119 @@
 "use client";
 
-import { type ComponentType, useId, useState } from "react";
-import { cn } from "@/lib/utils";
+import { ChevronDown, Lightbulb } from "lucide-react";
+import type { ComponentType } from "react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { ProblemMarkdown } from "./problem-markdown";
 import { HINT_LABELS, type ProblemView } from "./problem-view-types";
 
-export function AnimatedCollapse({
-  open,
-  id,
-  children,
-}: {
-  open: boolean;
-  id?: string;
-  children: React.ReactNode;
-}) {
-  if (!open) return null;
+type IconType = ComponentType<{ className?: string }>;
 
+/** The hint ladder. Each hint opens on its own; an open hint lights up. */
+export function ProblemHints({ hints }: { hints: ProblemView["hints"] }) {
   return (
-    <div
-      id={id}
-      className="animate-in fade-in slide-in-from-top-1 overflow-hidden duration-200"
-    >
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-export function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className={cn(
-        "shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        open && "rotate-180",
-      )}
-    >
-      <path
-        d="M4 6L8 10L12 6"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+    <Card className="gap-0 py-0">
+      <SectionHeader
+        icon={Lightbulb}
+        title="Hints"
+        description="Open one at a time, only as far as you need"
+        className="border-b py-4 sm:py-5"
       />
-    </svg>
+      <Accordion multiple>
+        {hints.map((hint, i) => (
+          <AccordionItem key={hint.id} value={hint.id}>
+            <AccordionTrigger className="items-center gap-3 rounded-none px-4 py-3 text-[15px] font-normal hover:bg-muted/50 hover:no-underline aria-expanded:font-medium sm:px-5">
+              <span className="flex flex-1 items-center gap-3">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border font-mono text-xs text-muted-foreground tabular-nums group-aria-expanded/accordion-trigger:border-transparent group-aria-expanded/accordion-trigger:bg-brand group-aria-expanded/accordion-trigger:text-brand-foreground">
+                  {hint.order}
+                </span>
+                {HINT_LABELS[i] ?? `Hint ${hint.order}`}
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="pr-4 pb-5 pl-13 sm:pr-5 sm:pl-14">
+              <ProblemMarkdown html={hint.html} />
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </Card>
   );
 }
 
-/** One rung of the hint ladder. The open rung lights up in the brand color. */
-export function HintCard({
-  hint,
-  index,
-}: {
-  hint: ProblemView["hints"][0];
-  index: number;
-}) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
-
-  return (
-    <div className={cn("transition-colors", open && "bg-muted/40")}>
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03] sm:px-5"
-      >
-        <span
-          className={cn(
-            "flex size-6 shrink-0 items-center justify-center rounded-sm font-mono text-xs tabular-nums transition-colors",
-            open
-              ? "bg-brand text-brand-foreground"
-              : "border border-border text-muted-foreground",
-          )}
-        >
-          {hint.order}
-        </span>
-
-        <span
-          className={cn(
-            "min-w-0 flex-1 text-[15px]",
-            open ? "font-medium text-foreground" : "text-foreground/85",
-          )}
-        >
-          {HINT_LABELS[index] ?? `Hint ${hint.order}`}
-        </span>
-
-        <ChevronIcon open={open} />
-      </button>
-
-      {open && (
-        <div
-          id={panelId}
-          className="animate-in fade-in slide-in-from-top-1 min-w-0 pt-1 pr-4 pb-5 pl-13 duration-200 sm:pr-5 sm:pl-14"
-        >
-          <ProblemMarkdown html={hint.html} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function SectionIntro({
+function SectionHeader({
+  icon: Icon,
   title,
   description,
-  icon: Icon,
+  className,
 }: {
+  icon: IconType;
   title: string;
   description: string;
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  className?: string;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 p-4 sm:p-5">
-      <Icon
-        className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
-        strokeWidth={1.5}
-      />
-      <div className="min-w-0">
-        <h2 className="text-base font-medium">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </div>
-    </div>
+    <CardHeader className={className}>
+      <CardTitle className="flex items-center gap-3">
+        <Icon className="size-[18px] text-muted-foreground" />
+        {title}
+      </CardTitle>
+      <CardDescription className="pl-[30px]">{description}</CardDescription>
+    </CardHeader>
   );
 }
 
+/** A card whose header opens and closes its body. */
 export function CollapsibleSection({
-  open,
-  onToggle,
+  icon,
   title,
   description,
-  icon: Icon,
+  aside,
+  open,
+  onOpenChange,
   children,
 }: {
-  open: boolean;
-  onToggle: () => void;
+  icon: IconType;
   title: string;
   description: string;
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  aside?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
-  const panelId = useId();
-
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
-      <h2>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-controls={panelId}
-          className="flex w-full cursor-pointer items-start gap-3 p-4 text-left transition-colors hover:bg-foreground/[0.03] sm:p-5"
-        >
-          <Icon
-            className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
-            strokeWidth={1.5}
+    <Card className="gap-0 py-0">
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <CollapsibleTrigger className="group/trigger flex w-full cursor-pointer items-start gap-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
+          <SectionHeader
+            icon={icon}
+            title={title}
+            description={description}
+            className="flex-1 py-4 sm:py-5"
           />
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-medium">{title}</span>
-            <span className="mt-1 block text-sm font-normal text-muted-foreground">
-              {description}
-            </span>
+          <span className="flex items-center gap-3 py-4 pr-4 sm:py-5 sm:pr-5">
+            {aside}
+            <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-data-panel-open/trigger:rotate-180" />
           </span>
-          <span className="mt-0.5">
-            <ChevronIcon open={open} />
-          </span>
-        </button>
-      </h2>
-
-      <AnimatedCollapse open={open} id={panelId}>
-        <div className="min-w-0 border-t border-border px-4 py-6 sm:px-5 sm:py-7">
+        </CollapsibleTrigger>
+        <CollapsibleContent className="border-t px-4 py-6 sm:px-5 sm:py-7">
           {children}
-        </div>
-      </AnimatedCollapse>
-    </section>
+        </CollapsibleContent>
+      </Collapsible>
+    </Card>
   );
 }

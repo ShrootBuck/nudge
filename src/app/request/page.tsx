@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -14,6 +15,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { MAX_PROBLEM_INPUT_LENGTH } from "@/lib/codeforces-problem";
 import { requestProblem } from "./actions";
 
@@ -21,7 +23,8 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" size="lg" disabled={pending} className="w-full">
-      {pending ? "Queueing…" : "Queue problem"}
+      {pending && <Spinner data-icon="inline-start" />}
+      {pending ? "Queueing" : "Queue problem"}
     </Button>
   );
 }
@@ -45,8 +48,8 @@ export default function RequestPage() {
           </p>
         </header>
 
-        <section>
-          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <Card>
+          <CardContent>
             <form action={formAction}>
               <FieldGroup>
                 <Field data-invalid={!!currentState?.error}>
@@ -89,10 +92,7 @@ export default function RequestPage() {
                             className="inline-flex items-center gap-2"
                           >
                             Open the problem page
-                            <ArrowUpRight
-                              className="size-3.5"
-                              strokeWidth={1.5}
-                            />
+                            <ArrowUpRight className="size-3.5" />
                           </Link>
                         ) : null}
                       </AlertDescription>
@@ -103,8 +103,8 @@ export default function RequestPage() {
                 <SubmitButton />
               </FieldGroup>
             </form>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
         <section className="mt-16">
           <h2 className="text-lg font-medium">Looking for something else?</h2>
@@ -112,16 +112,15 @@ export default function RequestPage() {
             If you have other questions, found a bug, or want to contribute to
             the project, the contact page has the details.
           </p>
-          <Link
-            href="/contact"
-            className="mt-6 inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted"
+          <Button
+            variant="outline"
+            nativeButton={false}
+            className="mt-6"
+            render={<Link href="/contact" />}
           >
             Contact
-            <ArrowUpRight
-              className="size-4 text-muted-foreground"
-              strokeWidth={1.5}
-            />
-          </Link>
+            <ArrowUpRight data-icon="inline-end" />
+          </Button>
         </section>
       </div>
     </main>

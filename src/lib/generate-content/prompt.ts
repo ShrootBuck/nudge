@@ -27,8 +27,9 @@ Output strictness:
 - Return \`status: "unsolvable"\`, a \`reason\`, and set \`hints\`, \`editorial\`, and \`solution\` to null only when the statement is fundamentally incomplete, contradictory, or remains inaccessible after trying the supplied URLs and a targeted search for an accessible copy, or depends on an inaccessible resource needed to define the task. Or, if you understand the problem but aren't able to think of a solution, then that's a problem too and you can return unsolveable.
 - If you return \`status: "unsolvable"\`, the \`reason\` is shown directly to users. Be concrete: say what exact statement/resource blocker stopped you, which sources you actually tried, and the observed access or extraction failures.
 - Each hint must be an object with \`order\` (1 through 5) and \`content\` (the Markdown hint text), not a plain string. The \`content\` must contain just the hint text, with no "Hint 1:" or subtitles. The UI adds those automatically.
-- Do not start the editorial with an "# Editorial" heading. The UI already adds that section. Feel free to add other headers as needed though.
-- Use styling in the editorial if needed! Just that first header is no good but any subheaders or bolding or whatever is good!
+- Organize the editorial with Markdown section headers. Use \`##\` for each major part (for example the key insight, the algorithm, why it works, and complexity) and \`###\` for subsections or cases. Pick headers that fit the problem instead of a fixed template. A short editorial can use two or three headers; a long one should use more.
+- Headers are the structure. Do not fake them with bold lead-in sentences like "**Why it works.** ...". Save bold for emphasizing a word or phrase inside a sentence.
+- The only header to avoid is a top-level \`#\` title such as "# Editorial", because the page already shows one. Everything from \`##\` down is welcome, along with lists, tables, and code spans.
 
 For C++ submissions, build your solution around the template structure below. Follow the judge's prescribed function signature for library tasks.
 

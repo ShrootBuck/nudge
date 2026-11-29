@@ -220,7 +220,7 @@ export const problemOutputSchema: OutputSchema = {
           { type: "null" },
         ],
         description:
-          "If status is 'success', a prose editorial explaining the solution in Nudge's own voice, with no links, citations, or source/research notes. Otherwise null.",
+          "If status is 'success', a Markdown editorial explaining the solution in Nudge's own voice, organized with ## and ### section headers (no top-level # title), with no links, citations, or source/research notes. Otherwise null.",
       },
       solution: {
         anyOf: [

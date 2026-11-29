@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { CurrentModel } from "@/components/current-model";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { SITE_URL } from "@/lib/env";
 import {
   createPageMetadata,
@@ -17,9 +19,23 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
+// Commit Mono isn't on Google Fonts; next/font/local self-hosts the files
+// from @fontsource/commit-mono and preloads them like the Google fonts.
+const commitMono = localFont({
+  variable: "--font-commit-mono",
+  src: [
+    {
+      path: "../../node_modules/@fontsource/commit-mono/files/commit-mono-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../node_modules/@fontsource/commit-mono/files/commit-mono-latin-500-normal.woff2",
+      weight: "500",
+      style: "normal",
+    },
+  ],
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
 export const viewport: Viewport = {
@@ -64,7 +80,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${commitMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -82,9 +98,11 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <Navbar currentModel={<CurrentModel />} />
-        {children}
-        <Footer />
+        <TooltipProvider delay={300}>
+          <Navbar currentModel={<CurrentModel />} />
+          {children}
+          <Footer />
+        </TooltipProvider>
       </body>
     </html>
   );

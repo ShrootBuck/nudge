@@ -1,8 +1,16 @@
 import type { Prisma } from "@prisma/client";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cacheLife, cacheTag } from "next/cache";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { PROBLEM_LIST_TAG } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
@@ -11,7 +19,6 @@ import {
   normalizeProblemSearch,
   problemSearchWhere,
 } from "@/lib/problem-search";
-import { cn } from "@/lib/utils";
 import { LuckyButton } from "./lucky-button";
 import { ProblemFilters } from "./problem-filters";
 import { ProblemList } from "./problem-list";
@@ -304,18 +311,20 @@ export default async function Home({
           </div>
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
-          <ProblemFilters
-            query={query}
-            tags={tags}
-            minRating={minRating}
-            maxRating={maxRating}
-            sort={sort}
-            availableTags={availableTags}
-            totalCount={totalCount}
-            maxTagFilters={MAX_TAG_FILTERS}
-          />
-        </section>
+        <Card>
+          <CardContent>
+            <ProblemFilters
+              query={query}
+              tags={tags}
+              minRating={minRating}
+              maxRating={maxRating}
+              sort={sort}
+              availableTags={availableTags}
+              totalCount={totalCount}
+              maxTagFilters={MAX_TAG_FILTERS}
+            />
+          </CardContent>
+        </Card>
 
         <section id="problem-list" className="mt-10 scroll-mt-20">
           <div className="mb-4">
@@ -336,7 +345,7 @@ export default async function Home({
         </section>
 
         {totalPages > 1 && (
-          <Pagination
+          <ProblemPagination
             currentPage={safePage}
             totalPages={totalPages}
             searchParams={params}
@@ -347,7 +356,7 @@ export default async function Home({
   );
 }
 
-function Pagination({
+function ProblemPagination({
   currentPage,
   totalPages,
   searchParams,
@@ -375,71 +384,40 @@ function Pagination({
   }
 
   return (
-    <nav
-      aria-label="Problem list pages"
-      className="mt-8 flex flex-wrap items-center justify-center gap-1"
-    >
-      {currentPage > 1 ? (
-        <Link
-          href={buildPageUrl(searchParams, currentPage - 1)}
-          aria-label="Previous page"
-          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" />
-        </Link>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground/30"
-        >
-          <ChevronLeft className="size-4" />
-        </span>
-      )}
-
-      {pages.map((p) =>
-        p === "ellipsis-left" || p === "ellipsis-right" ? (
-          <span
-            key={p}
-            aria-hidden="true"
-            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground/60"
-          >
-            …
-          </span>
-        ) : (
-          <Link
-            key={p}
-            href={buildPageUrl(searchParams, p)}
-            aria-label={`Page ${p}`}
-            aria-current={p === currentPage ? "page" : undefined}
-            className={cn(
-              "inline-flex size-9 items-center justify-center rounded-lg text-sm tabular-nums transition-colors",
-              p === currentPage
-                ? "border border-border bg-card font-medium text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+    <Pagination aria-label="Problem list pages" className="mt-8">
+      <PaginationContent>
+        {currentPage > 1 && (
+          <PaginationItem>
+            <PaginationPrevious
+              href={buildPageUrl(searchParams, currentPage - 1)}
+            />
+          </PaginationItem>
+        )}
+        {pages.map((p) => (
+          <PaginationItem key={p}>
+            {p === "ellipsis-left" || p === "ellipsis-right" ? (
+              <PaginationEllipsis />
+            ) : (
+              <PaginationLink
+                href={buildPageUrl(searchParams, p)}
+                isActive={p === currentPage}
+                aria-label={`Page ${p}`}
+                className="tabular-nums"
+              >
+                {p}
+              </PaginationLink>
             )}
-          >
-            {p}
-          </Link>
-        ),
-      )}
-
-      {currentPage < totalPages ? (
-        <Link
-          href={buildPageUrl(searchParams, currentPage + 1)}
-          aria-label="Next page"
-          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
-        >
-          <ChevronRight className="size-4" />
-        </Link>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground/30"
-        >
-          <ChevronRight className="size-4" />
-        </span>
-      )}
-    </nav>
+          </PaginationItem>
+        ))}
+        {currentPage < totalPages && (
+          <PaginationItem>
+            <PaginationNext
+              href={buildPageUrl(searchParams, currentPage + 1)}
+            />
+          </PaginationItem>
+        )}
+      </PaginationContent>
+    </Pagination>
   );
 }
 
