@@ -17,11 +17,14 @@ export function BrandMark({
       focusable="false"
     >
       <rect width="32" height="32" rx="9" fill="#f4c95d" />
-      <g fill="#172b3a">
-        <rect x="7" y="18" width="5" height="7" rx="1.5" />
-        <rect x="13.5" y="13" width="5" height="12" rx="1.5" opacity="0.55" />
-        <rect x="20" y="7" width="5" height="18" rx="1.5" opacity="0.25" />
-      </g>
+      <path
+        d="M9 23V10L21 23V9M16 14L21 9L26 14"
+        fill="none"
+        stroke="#172b3a"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
