@@ -103,11 +103,17 @@ export async function publishGenerationTranscript({
   });
 }
 
-export async function deleteGenerationTranscript(url: string) {
-  const expected = siteApiUrl(TRANSCRIPT_ROUTE);
+export function transcriptDeletionUrl(
+  url: string,
+  expected = siteApiUrl(TRANSCRIPT_ROUTE),
+) {
   const target = new URL(url, expected);
+  // Historical production links use the old hostname for the same storage volume.
+  const legacyProductionLink =
+    expected.origin === "https://nudge.wiki" &&
+    target.origin === "https://nudge.zaydkrunz.com";
   if (
-    target.origin !== expected.origin ||
+    (target.origin !== expected.origin && !legacyProductionLink) ||
     !target.pathname.startsWith(TRANSCRIPT_ROUTE) ||
     !validTranscriptKey(target.pathname.slice(TRANSCRIPT_ROUTE.length))
   ) {
@@ -115,8 +121,12 @@ export async function deleteGenerationTranscript(url: string) {
       "Refusing to delete a transcript outside the configured storage service",
     );
   }
+  return new URL(target.pathname, expected.origin);
+}
+
+export async function deleteGenerationTranscript(url: string) {
   await requestTranscript({
-    url: target,
+    url: transcriptDeletionUrl(url),
     method: "DELETE",
     readResponse: async (response) => {
       await response.body?.cancel();

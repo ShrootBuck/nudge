@@ -7,6 +7,7 @@ import { POST } from "../src/app/api/transcripts/route";
 import {
   deleteGenerationTranscript,
   hasTranscriptUploadConfiguration,
+  transcriptDeletionUrl,
 } from "../src/lib/generation-transcript";
 import {
   readTranscript,
@@ -98,6 +99,24 @@ describe("self-hosted generation transcripts", () => {
     await expect(
       deleteGenerationTranscript("https://attacker.example/file.json"),
     ).rejects.toThrow("outside");
+  });
+
+  test("routes old production keys through the configured production service", () => {
+    const expected = new URL("https://nudge.wiki/api/transcripts/");
+    const path = `/api/transcripts/${"a".repeat(64)}.json`;
+    const legacy = `https://nudge.zaydkrunz.com${path}`;
+    expect(transcriptDeletionUrl(legacy, expected).href).toBe(
+      `https://nudge.wiki${path}`,
+    );
+    expect(() =>
+      transcriptDeletionUrl(legacy, new URL("https://staging.example")),
+    ).toThrow("outside");
+    expect(() =>
+      transcriptDeletionUrl(legacy.replace(".com", ".com.example"), expected),
+    ).toThrow("outside");
+    expect(() =>
+      transcriptDeletionUrl(legacy.replace(path, "/other/file.json"), expected),
+    ).toThrow("outside");
   });
 
   test("requires the shared upload configuration", () => {

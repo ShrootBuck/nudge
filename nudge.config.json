@@ -1,8 +1,8 @@
 {
   "model": "openai/gpt-6.2-astra",
-  "variant": "max",
+  "variant": "high",
   "display": {
     "model": "GPT-6.2 Astra",
-    "reasoning": "max"
+    "reasoning": "high"
   }
 }
