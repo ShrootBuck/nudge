@@ -11,7 +11,7 @@ import {
 } from "@/lib/generation-queue";
 import { prisma } from "@/lib/prisma";
 
-const REQUEST_PRIORITY_CAP = 100;
+const REQUEST_COUNT_CAP = 100;
 
 export type RequestProblemState = {
   input: string;
@@ -57,13 +57,14 @@ export async function requestProblem(
         contestId,
         index,
         ...publicRequestProblemWhere(),
-        requestedCount: { lt: REQUEST_PRIORITY_CAP },
+        requestedCount: { lt: REQUEST_COUNT_CAP },
       },
       data: { requestedCount: { increment: 1 } },
     });
     const problem = await prisma.problem.findUnique({
       where: { contestId_index: { contestId, index } },
       select: {
+        editorial: { select: { id: true } },
         runState: true,
         reviewStatus: true,
         generationAttempts: true,
@@ -88,10 +89,10 @@ export async function requestProblem(
       return {
         input,
         error:
-          "This problem is marked incorrect and needs maintainer review before it can be regenerated.",
+          "This solution is marked incorrect. Confirmed repairs have first priority.",
       };
     }
-    if (problem.runState === "SUCCEEDED") {
+    if (problem.editorial || problem.runState === "SUCCEEDED") {
       return {
         input,
         message: "This problem is already available on Nudge!",
@@ -115,14 +116,14 @@ export async function requestProblem(
     if (updated.count === 1) {
       return {
         input,
-        message: `Queued ${label}. It now has ${formatRequestCount(problem.requestedCount)}; requested problems are prioritized when generation next runs.`,
+        message: `Queued ${label}. It now has ${formatRequestCount(problem.requestedCount)}; missing problems are processed in request order after confirmed repairs.`,
         problemHref,
       };
     }
-    if (problem.requestedCount >= REQUEST_PRIORITY_CAP) {
+    if (problem.requestedCount >= REQUEST_COUNT_CAP) {
       return {
         input,
-        message: `${label} is already queued at maximum priority (${formatRequestCount(REQUEST_PRIORITY_CAP)}).`,
+        message: `${label} is already queued (${formatRequestCount(REQUEST_COUNT_CAP)}).`,
         problemHref,
       };
     }

@@ -106,6 +106,77 @@ try {
   await prisma.problem.deleteMany();
   await prisma.aiGenerationUsage.deleteMany();
   await prisma.siteState.deleteMany();
+  // Exercise all four tiers through the HTTP preview and claim endpoints.
+  const published = {
+    editorial: { create: { content: "Editorial" } },
+    solution: { create: { content: "Solution" } },
+  };
+  const seed = (
+    contestId: number,
+    data: Partial<Prisma.ProblemCreateInput> = {},
+  ) =>
+    prisma.problem.create({
+      data: {
+        contestId,
+        index: "A",
+        name: "Priority fixture",
+        tags: [],
+        ...data,
+      },
+    });
+  const reported = await seed(99100, {
+    ...published,
+    reports: { create: { reason: "Check this" } },
+  });
+  const backfill = await seed(99005);
+  const newerContest = await seed(99006);
+  const marked = await seed(99003, { ...published, requestedCount: 1 });
+  const markedLater = await seed(99004, {
+    ...published,
+    requestedCount: 20,
+    generationQueuedAt: new Date("2099-01-01"),
+  });
+  const olderRequest = await seed(99001, { requestedCount: 1 });
+  const newerRequest = await seed(99002, {
+    requestedCount: 99,
+    generationQueuedAt: new Date("2099-01-01"),
+  });
+  const repeated = await prisma.problem.update({
+    where: { id: olderRequest.id },
+    data: { requestedCount: { increment: 1 } },
+  });
+  assert.deepEqual(
+    repeated.generationQueuedAt,
+    olderRequest.generationQueuedAt,
+  );
+  const repair = await seed(99000, {
+    ...published,
+    runState: "SUCCEEDED",
+    generationAttempts: 3,
+  });
+  await prisma.problem.update({
+    where: { id: repair.id },
+    data: { reviewStatus: "INCORRECT" },
+  });
+  for (const row of [
+    repair,
+    olderRequest,
+    newerRequest,
+    marked,
+    markedLater,
+    newerContest,
+    backfill,
+  ]) {
+    assert.equal((await previewNextGeneration())?.problem.id, row.id);
+    assert.equal((await claimNextGeneration())?.problem.id, row.id);
+  }
+  assert.equal(await previewNextGeneration(), null);
+  assert.equal(
+    (await prisma.problem.findUniqueOrThrow({ where: { id: reported.id } }))
+      .runState,
+    "IDLE",
+  );
+  await prisma.problem.deleteMany();
   const initial = await createProblem(90001);
   assert.equal((await fetch(endpoint)).status, 401);
   assert.equal(
@@ -232,6 +303,7 @@ try {
     saved.generationTranscriptUrl,
     `https://nudge.example/api/transcripts/${submission.transcriptKey}`,
   );
+  assert.equal(saved.generationQueuedAt, null);
   assert.equal(saved.generationTotalTokens, 321);
   assert.ok(readPreparedContent(saved.preparedContent, content));
 

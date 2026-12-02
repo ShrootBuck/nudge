@@ -47,43 +47,60 @@ export function staleRunningGenerationCutoff(now = new Date()) {
   return new Date(now.getTime() - STALE_RUNNING_GENERATION_AGE_MS);
 }
 
+const runnable = {
+  runState: { in: ["IDLE", "FAILED"] },
+  generationAttempts: { lt: AUTOMATIC_GENERATION_MAX_ATTEMPTS },
+} satisfies Prisma.ProblemWhereInput;
+
 export function publicRequestProblemWhere(): Prisma.ProblemWhereInput {
   return {
-    generationAttempts: { lt: AUTOMATIC_GENERATION_MAX_ATTEMPTS },
-    runState: { in: ["IDLE", "FAILED"] },
+    ...runnable,
+    editorial: null,
+    solution: null,
     reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] },
   };
 }
 
-export function automaticGenerationProblemWhere(): Prisma.ProblemWhereInput {
-  return {
-    OR: [
-      publicRequestProblemWhere(),
-      {
-        runState: { in: ["IDLE", "FAILED"] },
-        generationAttempts: { lt: AUTOMATIC_GENERATION_MAX_ATTEMPTS },
-        reviewStatus: "INCORRECT",
-        requestedCount: { gt: 0 },
-        editorial: { isNot: null },
-      },
-    ],
-  };
-}
-
-export function requestedGenerationProblemWhere(): Prisma.ProblemWhereInput {
-  return {
-    ...automaticGenerationProblemWhere(),
-    requestedCount: { gt: 0 },
-  };
-}
-
-export function requestedGenerationProblemOrderBy(): Prisma.ProblemOrderByWithRelationInput[] {
-  return [{ requestedCount: "desc" }, { contestId: "desc" }];
-}
-
-export function backfillGenerationProblemOrderBy(): Prisma.ProblemOrderByWithRelationInput[] {
-  return [{ contestId: "desc" }];
-}
+const published = { editorial: { isNot: null }, solution: { isNot: null } };
+const fifo = [
+  { generationQueuedAt: "asc" },
+  { updatedAt: "asc" },
+  { id: "asc" },
+] satisfies Prisma.ProblemOrderByWithRelationInput[];
+// Keep the existing requested/backfill wire format for already-running workers.
+const priorities = [
+  {
+    where: { ...published, reviewStatus: "INCORRECT" },
+    orderBy: fifo,
+    selectionReason: "requested",
+  },
+  {
+    where: {
+      ...publicRequestProblemWhere(),
+      generationQueuedAt: { not: null },
+    },
+    orderBy: fifo,
+    selectionReason: "requested",
+  },
+  {
+    where: {
+      ...published,
+      generationQueuedAt: { not: null },
+      reviewStatus: { not: "UNSOLVABLE" },
+    },
+    orderBy: fifo,
+    selectionReason: "requested",
+  },
+  {
+    where: publicRequestProblemWhere(),
+    orderBy: [{ contestId: "desc" }, { index: "asc" }],
+    selectionReason: "backfill",
+  },
+] satisfies Array<{
+  where: Prisma.ProblemWhereInput;
+  orderBy: Prisma.ProblemOrderByWithRelationInput[];
+  selectionReason: AutomaticGenerationSelection["selectionReason"];
+}>;
 
 export async function resetStaleRunningGenerations(now = new Date()) {
   const cutoff = staleRunningGenerationCutoff(now);
@@ -132,58 +149,15 @@ export async function resetStaleRunningGenerations(now = new Date()) {
 export async function selectNextAutomaticGenerationProblem(
   client: Prisma.TransactionClient = prisma,
 ): Promise<AutomaticGenerationSelection | null> {
-  const requestedProblem = await client.problem.findFirst({
-    where: requestedGenerationProblemWhere(),
-    orderBy: requestedGenerationProblemOrderBy(),
-    select: automaticGenerationProblemSelect,
-  });
-
-  if (requestedProblem) {
-    return {
-      problem: requestedProblem,
-      selectionReason: "requested",
-    };
+  for (const { where, orderBy, selectionReason } of priorities) {
+    const problem = await client.problem.findFirst({
+      where: { ...runnable, ...where },
+      orderBy,
+      select: automaticGenerationProblemSelect,
+    });
+    if (problem) return { problem, selectionReason };
   }
-
-  const backfillProblem = await client.problem.findFirst({
-    where: automaticGenerationProblemWhere(),
-    orderBy: backfillGenerationProblemOrderBy(),
-    select: automaticGenerationProblemSelect,
-  });
-
-  return backfillProblem
-    ? {
-        problem: backfillProblem,
-        selectionReason: "backfill",
-      }
-    : null;
-}
-
-export async function claimProblemForGeneration({
-  problemId,
-  requireAutomaticEligibility,
-  client = prisma,
-  claimId,
-}: {
-  problemId: string;
-  requireAutomaticEligibility: boolean;
-  client?: Prisma.TransactionClient;
-  claimId: string;
-}) {
-  const updated = await client.problem.updateMany({
-    where: requireAutomaticEligibility
-      ? { id: problemId, ...automaticGenerationProblemWhere() }
-      : { id: problemId },
-    data: problemUpdateData({
-      ...pipelineStateData("RUNNING"),
-      generationAttempts: { increment: 1 },
-      generationStartedAt: new Date(),
-      generationClaimId: claimId,
-      lastGenerationError: null,
-    }),
-  });
-
-  return updated.count === 1;
+  return null;
 }
 
 export async function selectAndClaimNextAutomaticGenerationProblem(
@@ -196,7 +170,11 @@ export async function selectAndClaimNextAutomaticGenerationProblem(
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${claimId}, 0))`;
         const existing = await tx.problem.findUnique({
           where: { generationClaimId: claimId },
-          select: automaticGenerationProblemSelect,
+          select: {
+            ...automaticGenerationProblemSelect,
+            generationQueuedAt: true,
+            reviewStatus: true,
+          },
         });
         if (existing) {
           return {
@@ -204,7 +182,8 @@ export async function selectAndClaimNextAutomaticGenerationProblem(
             selection: {
               problem: existing,
               selectionReason:
-                existing.requestedCount > 0
+                existing.generationQueuedAt !== null ||
+                existing.reviewStatus === "INCORRECT"
                   ? ("requested" as const)
                   : ("backfill" as const),
             },
@@ -216,14 +195,21 @@ export async function selectAndClaimNextAutomaticGenerationProblem(
           return { status: "empty" as const };
         }
 
-        const claimed = await claimProblemForGeneration({
-          problemId: selection.problem.id,
-          requireAutomaticEligibility: true,
-          client: tx,
-          claimId,
+        const claimed = await tx.problem.updateMany({
+          where: {
+            id: selection.problem.id,
+            ...runnable,
+            OR: priorities.map((tier) => tier.where),
+          },
+          data: {
+            runState: "RUNNING",
+            generationAttempts: { increment: 1 },
+            generationStartedAt: new Date(),
+            generationClaimId: claimId,
+            lastGenerationError: null,
+          },
         });
-
-        if (!claimed) return { status: "retry" as const };
+        if (!claimed.count) return { status: "retry" as const };
         const problem = await tx.problem.findUniqueOrThrow({
           where: { id: selection.problem.id },
           select: automaticGenerationProblemSelect,

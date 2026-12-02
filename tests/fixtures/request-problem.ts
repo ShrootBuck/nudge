@@ -47,6 +47,8 @@ assert.deepEqual(
     generationAttempts: { lt: 3 },
     runState: { in: ["IDLE", "FAILED"] },
     reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] },
+    editorial: null,
+    solution: null,
     requestedCount: { lt: 100 },
   },
 );
@@ -70,5 +72,5 @@ problem = {
 };
 assert.match((await request("921/01")).error ?? "", /exhausted/);
 problem = { ...problem, generationAttempts: 0, requestedCount: 100 };
-assert.match((await request("921/01")).message ?? "", /maximum priority/);
+assert.match((await request("921/01")).message ?? "", /already queued/);
 console.log("ok");
