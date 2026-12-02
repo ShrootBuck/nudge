@@ -24,6 +24,7 @@ export function pipelineStateData(runState: RunState) {
 
 export function completedContentWhere(): Prisma.ProblemWhereInput {
   return problemWhere({
-    runState: "SUCCEEDED",
+    editorial: { isNot: null },
+    solution: { isNot: null },
   });
 }

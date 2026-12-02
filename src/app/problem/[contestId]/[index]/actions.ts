@@ -1,12 +1,10 @@
 "use server";
 
-import type { RunState } from "@prisma/client";
 import { updateTag } from "next/cache";
 import { PROBLEM_LIST_TAG, problemTag } from "@/lib/cache-tags";
 import { formatProblemId } from "@/lib/codeforces-problem";
 import { sendAdminLog } from "@/lib/discord";
 import { SITE_URL, verifyAdminPassword } from "@/lib/env";
-import { deleteGenerationTranscript } from "@/lib/generation-transcript";
 import { prisma } from "@/lib/prisma";
 import {
   pipelineStateData,
@@ -19,8 +17,6 @@ type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 const MAX_REASON_LENGTH = 1000;
 const MAX_OPEN_REPORTS_PER_PROBLEM = 5;
-const REGENERATION_TRANSACTION_MAX_WAIT_MS = 15_000;
-const REGENERATION_TRANSACTION_TIMEOUT_MS = 15_000;
 const REPORT_TRANSACTION_MAX_WAIT_MS = 15_000;
 const REPORT_TRANSACTION_TIMEOUT_MS = 15_000;
 
@@ -55,22 +51,18 @@ export async function setProblemReviewStatus(
     return { success: false, error: "Problem not found" } as const;
   }
 
-  if (
-    problem.runState !== "SUCCEEDED" ||
-    problem._count.hints === 0 ||
-    !problem.editorial ||
-    !problem.solution
-  ) {
+  if (problem._count.hints === 0 || !problem.editorial || !problem.solution) {
     return {
       success: false,
       error: "Only complete generated content can be reviewed",
     } as const;
   }
 
+  const editorialId = problem.editorial.id;
   const resolvedAt = new Date();
   const resolvedReportCount = await prisma.$transaction(async (tx) => {
     const updated = await tx.problem.updateMany({
-      where: { id: problemId, runState: "SUCCEEDED" },
+      where: { id: problemId, editorial: { is: { id: editorialId } } },
       data: { reviewStatus },
     });
     if (updated.count !== 1) return null;
@@ -125,7 +117,7 @@ export async function regenerateProblemContent(
       index: true,
       name: true,
       runState: true,
-      generationTranscriptUrl: true,
+      reviewStatus: true,
     },
   });
 
@@ -140,64 +132,22 @@ export async function regenerateProblemContent(
     } as const;
   }
 
-  const resolvedReportCount = await prisma.$transaction(
-    async (tx) => {
-      const transitioned = await tx.problem.updateMany({
-        where: { id: problemId, runState: { not: "RUNNING" } },
-        data: problemUpdateData({
-          ...pipelineStateData("IDLE"),
-          generationAttempts: 0,
-          reviewStatus: "UNREVIEWED",
-          requestedCount: { increment: 1 },
-          generationStartedAt: null,
-          generationClaimId: null,
-          lastGenerationError: null,
-          generatedByDisplayName: null,
-          generatedByModel: null,
-          generationResponseId: null,
-          generationFinishReason: null,
-          generationNativeFinishReason: null,
-          generationProviderName: null,
-          generationTotalTokens: null,
-          generationTranscriptUrl: null,
-        }),
-      });
-      if (transitioned.count !== 1) return null;
-
-      await tx.hint.deleteMany({ where: { problemId } });
-      await tx.editorial.deleteMany({ where: { problemId } });
-      await tx.solution.deleteMany({ where: { problemId } });
-
-      const resolvedReports = await tx.report.updateMany({
-        where: { problemId, resolvedAt: null },
-        data: {
-          resolvedAt: new Date(),
-          resolution: "REGENERATED",
-        },
-      });
-
-      return resolvedReports.count;
-    },
-    {
-      maxWait: REGENERATION_TRANSACTION_MAX_WAIT_MS,
-      timeout: REGENERATION_TRANSACTION_TIMEOUT_MS,
-    },
-  );
-
-  if (resolvedReportCount === null) {
-    return {
-      success: false,
-      error:
-        "Generation started while this request was running; try again later",
-    } as const;
-  }
-
-  if (problem.generationTranscriptUrl) {
-    await deleteGenerationTranscript(problem.generationTranscriptUrl).catch(
-      (error) => {
-        console.error("Failed to delete regenerated problem transcript", error);
-      },
-    );
+  const updated = await prisma.problem.updateMany({
+    where: { id: problemId, runState: { not: "RUNNING" } },
+    data: problemUpdateData({
+      ...pipelineStateData("IDLE"),
+      generationAttempts: 0,
+      requestedCount: { increment: 1 },
+      generationStartedAt: null,
+      generationClaimId: null,
+      lastGenerationError: null,
+      ...(problem.reviewStatus === "UNSOLVABLE"
+        ? { reviewStatus: "UNREVIEWED" }
+        : {}),
+    }),
+  });
+  if (!updated.count) {
+    return { success: false, error: "Generation already started" } as const;
   }
 
   updateTag(PROBLEM_LIST_TAG);
@@ -205,12 +155,8 @@ export async function regenerateProblemContent(
 
   const tag = formatProblemId(problem.contestId, problem.index);
   const link = `${SITE_URL}/problem/${problem.contestId}/${problem.index}`;
-  const reportSummary =
-    resolvedReportCount > 0
-      ? `\n${resolvedReportCount} open report${resolvedReportCount === 1 ? " was" : "s were"} resolved by this regeneration.`
-      : "";
   await sendAdminLog({
-    content: `♻️ Queued regeneration for **${tag}** — existing content deleted${reportSummary}\n${link}`,
+    content: `♻️ Queued regeneration for **${tag}**\n${link}`,
   });
 
   return { success: true } as const;
@@ -234,15 +180,16 @@ export async function reportProblem(problemId: string, reason: string) {
 
   const result = await prisma.$transaction(
     async (tx) => {
-      const [problem] = await tx.$queryRaw<Array<{ runState: RunState }>>`
-        SELECT "runState"
+      const [problem] = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
         FROM "Problem"
         WHERE "id" = ${problemId}
         FOR UPDATE
       `;
 
       if (!problem) return "not-found" as const;
-      if (problem.runState !== "SUCCEEDED") return "not-complete" as const;
+      if (!(await tx.editorial.count({ where: { problemId } })))
+        return "not-complete" as const;
 
       const openReportCount = await tx.report.count({
         where: { problemId, resolvedAt: null },

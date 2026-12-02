@@ -143,7 +143,7 @@ export async function executeProblemGeneration({
   );
   // The old transcript is deletable only after the database references the new one.
   if (
-    transcriptUrl &&
+    result.outcome === "succeeded" &&
     problem.generationTranscriptUrl &&
     problem.generationTranscriptUrl !== transcriptUrl
   ) {

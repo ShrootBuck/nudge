@@ -116,22 +116,31 @@ export async function finishGeneration(
           error ??=
             parsed?.reason ??
             `Generated output failed content validation: ${validationError}`;
+          const published = await tx.editorial.count({
+            where: { problemId: problem.id },
+          });
           await tx.problem.update({
             where: { id: problem.id },
             data: {
               runState: "FAILED",
-              reviewStatus:
-                parsed?.status === "unsolvable" ? "UNSOLVABLE" : "UNREVIEWED",
               generationStartedAt: null,
               lastGenerationError: error,
-              generatedByDisplayName: response.displayName,
-              generatedByModel: response.resolvedModel,
-              generationResponseId: response.responseId,
-              generationFinishReason: response.finishReason,
-              generationNativeFinishReason: response.nativeFinishReason,
-              generationProviderName: response.providerName,
-              generationTotalTokens: response.totalTokens,
-              generationTranscriptUrl: transcriptUrl,
+              ...(published
+                ? {}
+                : {
+                    reviewStatus:
+                      parsed?.status === "unsolvable"
+                        ? "UNSOLVABLE"
+                        : "UNREVIEWED",
+                    generatedByDisplayName: response.displayName,
+                    generatedByModel: response.resolvedModel,
+                    generationResponseId: response.responseId,
+                    generationFinishReason: response.finishReason,
+                    generationNativeFinishReason: response.nativeFinishReason,
+                    generationProviderName: response.providerName,
+                    generationTotalTokens: response.totalTokens,
+                    generationTranscriptUrl: transcriptUrl,
+                  }),
             },
           });
         }

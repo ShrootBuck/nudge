@@ -69,7 +69,8 @@ export function problemSocialDescription(problem: ProblemSocialData) {
 
 export function isProblemIndexable(problem: ProblemSocialData) {
   return (
-    problem.runState === "SUCCEEDED" &&
+    problem.hasEditorial &&
+    problem.hasSolution &&
     problem.reviewStatus !== "INCORRECT" &&
     problem.reviewStatus !== "UNSOLVABLE"
   );

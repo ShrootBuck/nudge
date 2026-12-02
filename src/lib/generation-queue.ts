@@ -47,11 +47,26 @@ export function staleRunningGenerationCutoff(now = new Date()) {
   return new Date(now.getTime() - STALE_RUNNING_GENERATION_AGE_MS);
 }
 
-export function automaticGenerationProblemWhere(): Prisma.ProblemWhereInput {
+export function publicRequestProblemWhere(): Prisma.ProblemWhereInput {
   return {
     generationAttempts: { lt: AUTOMATIC_GENERATION_MAX_ATTEMPTS },
     runState: { in: ["IDLE", "FAILED"] },
     reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] },
+  };
+}
+
+export function automaticGenerationProblemWhere(): Prisma.ProblemWhereInput {
+  return {
+    OR: [
+      publicRequestProblemWhere(),
+      {
+        runState: { in: ["IDLE", "FAILED"] },
+        generationAttempts: { lt: AUTOMATIC_GENERATION_MAX_ATTEMPTS },
+        reviewStatus: "INCORRECT",
+        requestedCount: { gt: 0 },
+        editorial: { isNot: null },
+      },
+    ],
   };
 }
 
@@ -162,7 +177,6 @@ export async function claimProblemForGeneration({
     data: problemUpdateData({
       ...pipelineStateData("RUNNING"),
       generationAttempts: { increment: 1 },
-      reviewStatus: "UNREVIEWED",
       generationStartedAt: new Date(),
       generationClaimId: claimId,
       lastGenerationError: null,

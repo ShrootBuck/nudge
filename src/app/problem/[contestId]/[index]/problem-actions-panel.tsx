@@ -299,7 +299,7 @@ export function ReviewSection({
     if (isPending) return;
     if (
       !window.confirm(
-        "Regenerate this problem? The current hints, editorial, solution, and transcript will be deleted.",
+        "Queue this problem for regeneration? The current version stays available until its replacement is ready.",
       )
     ) {
       return;

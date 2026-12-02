@@ -25,6 +25,10 @@ export async function saveProblemContent(
   prepared: PreparedProblemContent,
   tx: Prisma.TransactionClient,
 ) {
+  await tx.report.updateMany({
+    where: { problemId, resolvedAt: null },
+    data: { resolvedAt: new Date(), resolution: "REGENERATED" },
+  });
   await tx.hint.deleteMany({ where: { problemId } });
   await tx.editorial.deleteMany({ where: { problemId } });
   await tx.solution.deleteMany({ where: { problemId } });
@@ -52,6 +56,7 @@ export async function saveProblemContent(
     where: { id: problemId },
     data: problemUpdateData({
       ...pipelineStateData("SUCCEEDED"),
+      reviewStatus: "UNREVIEWED",
       preparedContent: preparedContentJson(prepared),
       generatedByDisplayName: generation.displayName,
       generatedByModel: generation.resolvedModel,

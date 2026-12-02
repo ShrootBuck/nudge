@@ -23,7 +23,8 @@ export async function getAvailableProblemTags() {
   const rows = await prisma.$queryRaw<Array<{ tag: string }>>`
     SELECT DISTINCT unnest("tags") AS tag
     FROM "Problem"
-    WHERE "runState" = 'SUCCEEDED'
+    WHERE EXISTS (SELECT 1 FROM "Editorial" WHERE "problemId" = "Problem"."id")
+      AND EXISTS (SELECT 1 FROM "Solution" WHERE "problemId" = "Problem"."id")
       AND "reviewStatus" NOT IN ('UNSOLVABLE', 'INCORRECT')
     ORDER BY tag ASC
   `;

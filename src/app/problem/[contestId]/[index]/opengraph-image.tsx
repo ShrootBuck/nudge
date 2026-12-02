@@ -30,11 +30,15 @@ function titleFontSize(name: string) {
   return 64;
 }
 
-function reviewBadge(problem: { runState: string; reviewStatus: string }) {
+function reviewBadge(problem: {
+  runState: string;
+  reviewStatus: string;
+  hasSolution: boolean;
+}) {
   if (problem.reviewStatus === "UNSOLVABLE") {
     return { label: "UNSOLVABLE", color: OG_COLORS.amber };
   }
-  if (problem.runState !== "SUCCEEDED") {
+  if (!problem.hasSolution) {
     return {
       label: problem.runState === "RUNNING" ? "GENERATING" : "CONTENT PENDING",
       color: OG_COLORS.amber,

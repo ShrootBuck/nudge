@@ -30,7 +30,7 @@ import {
 
 export function ProblemContentBody({ problem }: { problem: ProblemView }) {
   const cfUrl = cfProblemUrl(problem.contestId, problem.index);
-  const hasContent = problem.runState === "SUCCEEDED";
+  const hasContent = problem.editorial !== null && problem.solution !== null;
   const isUnsolvable = problem.reviewStatus === "UNSOLVABLE";
 
   const state = generationState(problem.runState, problem.reviewStatus);

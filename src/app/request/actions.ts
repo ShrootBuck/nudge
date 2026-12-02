@@ -7,7 +7,7 @@ import {
 } from "@/lib/codeforces-problem";
 import {
   AUTOMATIC_GENERATION_MAX_ATTEMPTS,
-  automaticGenerationProblemWhere,
+  publicRequestProblemWhere,
 } from "@/lib/generation-queue";
 import { prisma } from "@/lib/prisma";
 
@@ -56,7 +56,7 @@ export async function requestProblem(
       where: {
         contestId,
         index,
-        ...automaticGenerationProblemWhere(),
+        ...publicRequestProblemWhere(),
         requestedCount: { lt: REQUEST_PRIORITY_CAP },
       },
       data: { requestedCount: { increment: 1 } },
