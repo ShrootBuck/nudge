@@ -2,11 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 export function CurrentModel() {
   const [currentModel, setCurrentModel] = useState<string | null>(null);
@@ -30,7 +25,7 @@ export function CurrentModel() {
           setCurrentModel(data.currentModel);
         }
       } catch {
-        // This optional badge should never prevent navigation or reading a page.
+        // This optional label should never prevent navigation or reading a page.
       }
     }
     void load();
@@ -44,21 +39,9 @@ export function CurrentModel() {
       <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
         Model:
       </span>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Badge
-              variant="outline"
-              className="h-6 max-w-full min-w-0 cursor-help font-mono"
-            />
-          }
-        >
-          <span className="truncate">{currentModel}</span>
-        </TooltipTrigger>
-        <TooltipContent>
-          Nudge uses {currentModel} to write hints, editorials, and solutions
-        </TooltipContent>
-      </Tooltip>
+      <Badge variant="outline" className="h-6 max-w-full min-w-0 font-mono">
+        <span className="truncate">{currentModel}</span>
+      </Badge>
     </span>
   );
 }
