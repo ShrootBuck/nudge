@@ -106,8 +106,9 @@ model Hint {
 }
 
 model Editorial {
-  id      String @id @default(cuid())
-  content String @db.Text
+  id             String  @id @default(cuid())
+  content        String  @db.Text
+  seoDescription String?
 
   problemId String  @unique
   problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)

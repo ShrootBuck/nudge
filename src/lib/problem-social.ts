@@ -16,6 +16,7 @@ export type ProblemSocialData = {
   reviewStatus: ReviewStatus;
   hintCount: number;
   hasEditorial: boolean;
+  seoDescription: string | null;
   hasSolution: boolean;
 };
 
@@ -39,6 +40,8 @@ function truncateDescription(value: string) {
 }
 
 export function problemSocialDescription(problem: ProblemSocialData) {
+  if (problem.seoDescription) return problem.seoDescription;
+
   const problemId = formatProblemId(problem.contestId, problem.index);
   const features: string[] = [];
 

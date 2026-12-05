@@ -111,6 +111,7 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
       const requests: ModelRequest[] = [];
       const validContent = {
         status: "success",
+        seoDescription: "Find the missing value from the given equations.",
         reason: null,
         hints: Array.from({ length: 5 }, (_, index) => ({
           order: index + 1,
@@ -252,6 +253,7 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
           await ready.promise;
           return modelResponse(1, {
             status: "unsolvable",
+            seoDescription: null,
             reason: marker,
             hints: null,
             editorial: null,

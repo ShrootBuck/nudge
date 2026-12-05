@@ -8,6 +8,7 @@ const MAX_HINT_TITLE_LENGTH = 80;
 const MAX_EDITORIAL_LENGTH = 100_000;
 const MAX_SOLUTION_LENGTH = 200_000;
 const MAX_REASON_LENGTH = 2_000;
+const MAX_SEO_DESCRIPTION_LENGTH = 160;
 
 // Check the original string before trimming so the model can correct bad output.
 const generatedTextSchema = z.string().regex(new RegExp(markdownTextPattern), {
@@ -30,6 +31,11 @@ const hintSchema = z.object({
 export const contentSchema = z.object({
   status: z.literal("success"),
   reason: z.null(),
+  // Older workers and saved transcripts can complete without this field.
+  seoDescription: generatedTextSchema
+    .transform((text) => text.trim().replace(/\s+/gu, " "))
+    .pipe(z.string().min(1).max(MAX_SEO_DESCRIPTION_LENGTH))
+    .optional(),
   hints: z.preprocess(
     // OpenCode can accept string hints despite the requested object schema.
     // Only recover an unambiguous ordered string list; validate it normally.
@@ -70,6 +76,7 @@ export const contentSchema = z.object({
 
 const unsolvableContentSchema = z.object({
   status: z.literal("unsolvable"),
+  seoDescription: z.null().optional(),
   reason: generatedTextSchema.trim().min(1).max(MAX_REASON_LENGTH),
   hints: z.null(),
   editorial: z.null(),
@@ -169,6 +176,19 @@ export const problemOutputSchema: OutputSchema = {
         description:
           "If status is 'unsolvable', provide a detailed failure message to show users. Name the concrete statement/resource blocker and any relevant source lookup/access status, such as missing official tutorial, 403/Cloudflare challenge, 404, or unavailable accepted submissions. Otherwise null.",
       },
+      seoDescription: {
+        anyOf: [
+          {
+            type: "string",
+            pattern: markdownTextPattern,
+            minLength: 1,
+            maxLength: MAX_SEO_DESCRIPTION_LENGTH,
+          },
+          { type: "null" },
+        ],
+        description:
+          "A spoiler-free SEO meta description for the search result, grounded in the specific problem statement. Null when unsolvable.",
+      },
       hints: {
         anyOf: [
           {
@@ -238,7 +258,14 @@ export const problemOutputSchema: OutputSchema = {
           "If status is 'success', a complete submission inside one Markdown fence tagged with its language. Prefer cpp whenever allowed. Use the required language for restricted problems or text for a literal submission. For scored tasks, supply a feasible baseline. Otherwise null.",
       },
     },
-    required: ["status", "reason", "hints", "editorial", "solution"],
+    required: [
+      "status",
+      "reason",
+      "seoDescription",
+      "hints",
+      "editorial",
+      "solution",
+    ],
     additionalProperties: false,
   },
 };

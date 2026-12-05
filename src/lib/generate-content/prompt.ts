@@ -18,6 +18,8 @@ Generate:
 2. A self-contained editorial that teaches the solution clearly, including the key insight, algorithm, correctness argument, complexity, and/or necessary implementation details.
 3. A complete submission for the problem. Choose C++26 whenever the problem permits C++. If the statement requires a particular language, library version, or operation signature, follow it. If the judge reads the submitted text directly, supply that exact text. For pass/fail judging, solve the problem within the stated limits. For scored judging, produce feasible output that earns as many points as you can reason through and explain any limitations.
 
+4. Write seoDescription for the HTML meta description that search engines may show beneath this problem's title. It is metadata only. In at most 160 characters of plain text, lead with the specific task or constraint from the statement so a solver can recognize the problem. You may mention progressive hints or the editorial if space permits. Avoid spoilers, keyword lists, Markdown, and repeating the page title.
+
 Formatting & Style Rules:
 - Hints and editorial: valid Markdown with LaTeX as needed (e.g., $dp[i]$, $$\\sum_{i=1}^{n} a_i$$).
 - Hints and editorial must read like Nudge's own explanation. No research notes, source notes, citations, Markdown links, URLs, or references to editorials/submissions/posts.
@@ -27,6 +29,7 @@ Formatting & Style Rules:
 Output strictness:
 - Return JSON matching the provided schema exactly.
 - Never include NUL (U+0000) characters in any field. Use literal $ or $$ for math delimiters, never control characters.
+- Fill in \`seoDescription\` on success and return null for it on an unsolvable result.
 - If the problem is solvable, return \`status: "success"\`, \`reason: null\`, and fill in \`hints\`, \`editorial\`, and \`solution\`.
 - Return \`status: "unsolvable"\`, a \`reason\`, and set \`hints\`, \`editorial\`, and \`solution\` to null only when the statement is fundamentally incomplete, contradictory, or remains inaccessible after trying the supplied URLs, the shell fallback when WebFetch fails, and a targeted search for an accessible copy, or depends on an inaccessible resource needed to define the task. You can also return \`status: "unsolvable"\` if you understand the problem but cannot find a solution.
 - If you return \`status: "unsolvable"\`, the \`reason\` is shown directly to users. Be concrete: say what exact statement/resource blocker stopped you, which sources you actually tried, and the observed access or extraction failures.

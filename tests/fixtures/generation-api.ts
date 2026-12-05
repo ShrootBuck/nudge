@@ -67,6 +67,7 @@ const post = (body: unknown) =>
   fetch(endpoint, { method: "POST", headers, body: JSON.stringify(body) });
 const content = {
   status: "success",
+  seoDescription: "Find the missing value from the given equations.",
   reason: null,
   hints: Array.from({ length: 5 }, (_, index) => ({
     order: index + 1,
@@ -288,6 +289,14 @@ try {
   assert.deepEqual(await completeGeneration(submission), result);
   assert.equal(await prisma.hint.count(), 5);
   assert.equal(await prisma.editorial.count(), 1);
+  assert.equal(
+    (
+      await prisma.editorial.findUniqueOrThrow({
+        where: { problemId: initial.id },
+      })
+    ).seoDescription,
+    content.seoDescription,
+  );
   assert.equal(await prisma.solution.count(), 1);
   assert.equal(await prisma.aiGenerationUsage.count(), 1);
   assert.equal(

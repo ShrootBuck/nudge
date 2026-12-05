@@ -45,7 +45,11 @@ export async function saveProblemContent(
   }
 
   await tx.editorial.create({
-    data: { problemId, content: parsed.editorial },
+    data: {
+      problemId,
+      content: parsed.editorial,
+      seoDescription: parsed.seoDescription,
+    },
   });
 
   await tx.solution.create({

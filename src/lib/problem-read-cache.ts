@@ -96,7 +96,7 @@ export async function getProblemSocialData(
       runState: true,
       reviewStatus: true,
       _count: { select: { hints: true } },
-      editorial: { select: { id: true } },
+      editorial: { select: { seoDescription: true } },
       solution: { select: { id: true } },
     },
   });
@@ -122,6 +122,7 @@ export async function getProblemSocialData(
     reviewStatus: problem.reviewStatus,
     hintCount: problem._count.hints,
     hasEditorial: problem.editorial !== null,
+    seoDescription: problem.editorial?.seoDescription ?? null,
     hasSolution: problem.solution !== null,
   };
 }

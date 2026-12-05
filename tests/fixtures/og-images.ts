@@ -19,6 +19,7 @@ let problem: ProblemSocialData | null = {
   reviewStatus: "VERIFIED",
   hintCount: 5,
   hasEditorial: true,
+  seoDescription: null,
   hasSolution: true,
 };
 let reads = 0;

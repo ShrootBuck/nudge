@@ -21,6 +21,12 @@ export default Plugin.define({
           .nullable()
           .optional()
           .describe("null on success; concrete blocker otherwise"),
+        seoDescription: z
+          .string()
+          .nullable()
+          .describe(
+            "SEO meta description for the search result. Describe the specific task without spoilers in up to 160 characters of plain text. Null when unsolvable.",
+          ),
         hints: z
           .union([
             z.array(
