@@ -9,6 +9,7 @@ import {
   AUTOMATIC_GENERATION_MAX_ATTEMPTS,
   publicRequestProblemWhere,
 } from "@/lib/generation-queue";
+import { captureServerError } from "@/lib/posthog-server";
 import { prisma } from "@/lib/prisma";
 
 const REQUEST_COUNT_CAP = 100;
@@ -133,6 +134,7 @@ export async function requestProblem(
     };
   } catch (error) {
     console.error("requestProblem failed", error);
+    await captureServerError(error, "/request");
     return {
       input,
       error:

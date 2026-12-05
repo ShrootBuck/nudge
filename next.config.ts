@@ -1,3 +1,4 @@
+import { withPostHogConfig } from "@posthog/nextjs-config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -27,4 +28,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default process.env.HOG_PERSONAL_API_KEY
+  ? withPostHogConfig(nextConfig, {
+      projectId: "792069",
+      host: "https://us.posthog.com",
+      sourcemaps: {
+        enabled: true,
+        releaseName: "nudge",
+        releaseVersion: process.env.SOURCE_COMMIT,
+        deleteAfterUpload: true,
+      },
+    })
+  : nextConfig;

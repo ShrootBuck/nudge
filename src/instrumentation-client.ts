@@ -21,6 +21,11 @@ if (token && host && isExternalVisit()) {
     defaults: "2026-08-30",
     capture_pageview: "history_change",
     capture_pageleave: true,
+    capture_exceptions: {
+      capture_unhandled_errors: true,
+      capture_unhandled_rejections: true,
+      capture_console_errors: false,
+    },
     mask_all_text: true,
     mask_all_element_attributes: true,
     session_recording: {

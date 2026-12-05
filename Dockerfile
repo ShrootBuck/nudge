@@ -9,7 +9,10 @@ FROM base AS build
 RUN bun install --frozen-lockfile
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN bun --bun run build
+ARG SOURCE_COMMIT
+RUN --mount=type=secret,id=HOG_PERSONAL_API_KEY \
+    if [ -f /run/secrets/HOG_PERSONAL_API_KEY ]; then export HOG_PERSONAL_API_KEY="$(cat /run/secrets/HOG_PERSONAL_API_KEY)"; fi && \
+    bun --bun run build
 
 FROM base AS production
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 \

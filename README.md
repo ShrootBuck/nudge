@@ -39,3 +39,9 @@ Pushes to `main` deploy the [Dockerfile](Dockerfile) through Coolify on port 300
 - **Storage.** Mount persistent storage at `/data/transcripts` and bind-mount the host's `/data/nudge/next-static` at `/data/next-static`. Both must be writable by UID 1000. When adding the static mount to an existing deployment, seed it with the running release's `/app/.next/static/.` before rollout.
 - **Daily jobs.** Schedule `bun run jobs:daily` at `0 7 * * *` (midnight in Tucson) to sync Codeforces problems and send the report digest.
 - **Health and backups.** Use `bun scripts/healthcheck.ts` for the container health check. Back up PostgreSQL and the transcript volume together.
+
+### PostHog error tracking
+
+Nudge reports browser exceptions and production Next.js request failures to the existing US PostHog project. Browser reporting follows the site's analytics opt-out. Server reporting sends the route pattern and can link to an existing PostHog session. Request bodies and raw headers are not attached.
+
+For readable production stack traces, supply a BuildKit secret named `HOG_PERSONAL_API_KEY` on the Coolify build with PostHog scope `error_tracking:write` for project `792069`. The Docker build reads the mounted secret during `next build`, uploads maps, and deletes them before packaging static assets. Coolify's `SOURCE_COMMIT` build argument identifies the release. Without the secret, builds still capture exceptions with generated stack frames.

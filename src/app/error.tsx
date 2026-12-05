@@ -2,6 +2,7 @@
 
 import { Home, RefreshCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,8 @@ export default function ErrorPage({
 }) {
   useEffect(() => {
     console.error(error);
+    // Server errors carry a digest and are reported by onRequestError.
+    if (posthog.__loaded && !error?.digest) posthog.captureException(error);
   }, [error]);
 
   return (

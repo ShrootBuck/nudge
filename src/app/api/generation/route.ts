@@ -11,6 +11,7 @@ import {
   GenerationConflict,
   GenerationInputError,
 } from "@/lib/generation-service";
+import { captureServerError } from "@/lib/posthog-server";
 import { authorizedServiceRequest } from "@/lib/service-auth";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -75,6 +76,7 @@ export async function POST(request: Request) {
     if (error instanceof GenerationInputError)
       return json({ error: error.message }, 400);
     console.error("Generation API failed", error);
+    await captureServerError(error, "/api/generation");
     return json({ error: "Generation request failed" }, 500);
   }
 }
