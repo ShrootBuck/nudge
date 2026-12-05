@@ -12,3 +12,4 @@ coverage
 *.tsbuildinfo
 
 .codex-runs
+!.env.production

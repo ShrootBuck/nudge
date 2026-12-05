@@ -421,7 +421,7 @@ export function ProblemFilters({
 
           <div
             aria-live="polite"
-            className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+            className="mt-2 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
           >
             <span>
               <span className="tabular-nums">
@@ -435,6 +435,59 @@ export function ProblemFilters({
                 {activeFilterCount === 1 ? "" : "s"}
               </span>
             )}
+            {(tags.length > 0 || committedRatingActive) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {committedRatingActive && (
+                  <Badge
+                    variant="outline"
+                    className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
+                    render={
+                      <button
+                        type="button"
+                        aria-label={`Remove ${minRating} to ${maxRating} rating filter`}
+                        onClick={resetRating}
+                      />
+                    }
+                  >
+                    <span className="tabular-nums">
+                      {minRating}–{maxRating}
+                    </span>
+                    <X
+                      data-icon="inline-end"
+                      className="text-muted-foreground"
+                    />
+                  </Badge>
+                )}
+
+                {tags.map((tag) => (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
+                    render={
+                      <button
+                        type="button"
+                        aria-label={`Remove ${tag} tag filter`}
+                        onClick={() => toggleTag(tag)}
+                      />
+                    }
+                  >
+                    {tag}
+                    <X
+                      data-icon="inline-end"
+                      className="text-muted-foreground"
+                    />
+                  </Badge>
+                ))}
+
+                {tags.length > 1 && (
+                  <Button variant="ghost" size="xs" onClick={clearTags}>
+                    Clear tags
+                  </Button>
+                )}
+              </div>
+            )}
+
             {isPending && <span>Updating…</span>}
             {(activeFilterCount > 0 || sort !== DEFAULT_PROBLEM_SORT) && (
               <Button variant="ghost" size="xs" onClick={clearFilters}>
@@ -610,53 +663,6 @@ export function ProblemFilters({
           </div>
         </div>
       </div>
-
-      {(tags.length > 0 || committedRatingActive) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {committedRatingActive && (
-            <Badge
-              variant="outline"
-              className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
-              render={
-                <button
-                  type="button"
-                  aria-label={`Remove ${minRating} to ${maxRating} rating filter`}
-                  onClick={resetRating}
-                />
-              }
-            >
-              <span className="tabular-nums">
-                {minRating}–{maxRating}
-              </span>
-              <X data-icon="inline-end" className="text-muted-foreground" />
-            </Badge>
-          )}
-
-          {tags.map((tag) => (
-            <Badge
-              key={tag}
-              variant="outline"
-              className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
-              render={
-                <button
-                  type="button"
-                  aria-label={`Remove ${tag} tag filter`}
-                  onClick={() => toggleTag(tag)}
-                />
-              }
-            >
-              {tag}
-              <X data-icon="inline-end" className="text-muted-foreground" />
-            </Badge>
-          ))}
-
-          {tags.length > 1 && (
-            <Button variant="ghost" size="xs" onClick={clearTags}>
-              Clear tags
-            </Button>
-          )}
-        </div>
-      )}
 
       {tags.length === 0 && availableTags.length === 0 && (
         <div className="text-xs text-muted-foreground">No tags yet</div>

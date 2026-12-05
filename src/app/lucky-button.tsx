@@ -5,9 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { getRandomProblem } from "./actions";
 
-export function LuckyButton() {
+export function LuckyButton({
+  pickAction,
+  disabled,
+}: {
+  pickAction: () => Promise<{ contestId: number; index: string } | null>;
+  disabled: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -16,11 +21,11 @@ export function LuckyButton() {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await getRandomProblem();
+        const result = await pickAction();
         if (result) {
           router.push(`/problem/${result.contestId}/${result.index}`);
         } else {
-          setError("No problems are ready yet");
+          setError("No matching problems are available");
         }
       } catch {
         setError("Couldn't pick a problem. Try again.");
@@ -35,7 +40,7 @@ export function LuckyButton() {
         variant="brand"
         size="lg"
         onClick={handleClick}
-        disabled={isPending}
+        disabled={isPending || disabled}
         className="h-10 gap-2 px-4 has-data-[icon=inline-start]:pl-3"
       >
         {isPending ? (

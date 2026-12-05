@@ -1,4 +1,6 @@
+import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
+import { MAX_RATING, MIN_RATING } from "@/app/rating-constants";
 import { PROBLEM_LIST_TAG, problemTag } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
@@ -12,6 +14,33 @@ function listableWhere() {
       { reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] } },
     ],
   });
+}
+
+export function buildProblemFilters({
+  query,
+  tags,
+  minRating,
+  maxRating,
+}: {
+  query: string;
+  tags: string[];
+  minRating: number;
+  maxRating: number;
+}) {
+  const where: Prisma.ProblemWhereInput = {
+    ...listableWhere(),
+    ...problemSearchWhere(query),
+  };
+
+  if (minRating !== MIN_RATING || maxRating !== MAX_RATING) {
+    where.rating = { gte: minRating, lte: maxRating };
+  }
+
+  if (tags.length > 0) {
+    where.tags = { hasSome: tags };
+  }
+
+  return where;
 }
 
 export async function getAvailableProblemTags() {
@@ -32,14 +61,16 @@ export async function getAvailableProblemTags() {
   return rows.map((r) => r.tag).filter(Boolean);
 }
 
-export async function getRandomProblemPool() {
+export async function getListableProblemRoutes(
+  filters?: Parameters<typeof buildProblemFilters>[0],
+) {
   "use cache";
 
   cacheLife("days");
   cacheTag(PROBLEM_LIST_TAG);
 
   return prisma.problem.findMany({
-    where: listableWhere(),
+    where: filters ? buildProblemFilters(filters) : listableWhere(),
     select: { contestId: true, index: true },
   });
 }

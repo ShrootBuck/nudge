@@ -170,7 +170,12 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
 
         {hasContent && (
           <div className="mt-12 flex flex-col gap-4">
-            {problem.hints.length > 0 && <ProblemHints hints={problem.hints} />}
+            {problem.hints.length > 0 && (
+              <ProblemHints
+                problemId={`${problem.contestId}${problem.index}`}
+                hints={problem.hints}
+              />
+            )}
 
             {problem.editorial && (
               <CollapsibleSection

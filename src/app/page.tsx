@@ -13,12 +13,13 @@ import {
 } from "@/components/ui/pagination";
 import { PROBLEM_LIST_TAG } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
-import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
-import { getAvailableProblemTags } from "@/lib/problem-read-cache";
+
 import {
-  normalizeProblemSearch,
-  problemSearchWhere,
-} from "@/lib/problem-search";
+  buildProblemFilters,
+  getAvailableProblemTags,
+  getListableProblemRoutes,
+} from "@/lib/problem-read-cache";
+import { normalizeProblemSearch } from "@/lib/problem-search";
 import { LuckyButton } from "./lucky-button";
 import { ProblemFilters } from "./problem-filters";
 import { ProblemList } from "./problem-list";
@@ -32,15 +33,6 @@ import { MAX_RATING, MIN_RATING } from "./rating-constants";
 const PAGE_SIZE = 10;
 const MAX_TAG_FILTERS = 10;
 const MAX_TAG_LENGTH = 100;
-
-function listableWhere(): Prisma.ProblemWhereInput {
-  return problemWhere({
-    AND: [
-      completedContentWhere(),
-      { reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] } },
-    ],
-  });
-}
 
 function parseTagsParam(value: string | string[] | undefined): string[] {
   if (!value) return [];
@@ -162,33 +154,6 @@ function countActiveFilters({
   return count;
 }
 
-function buildProblemFilters({
-  query,
-  tags,
-  minRating,
-  maxRating,
-}: {
-  query: string;
-  tags: string[];
-  minRating: number;
-  maxRating: number;
-}) {
-  const where: Prisma.ProblemWhereInput = {
-    ...listableWhere(),
-    ...problemSearchWhere(query),
-  };
-
-  if (minRating !== MIN_RATING || maxRating !== MAX_RATING) {
-    where.rating = { gte: minRating, lte: maxRating };
-  }
-
-  if (tags.length > 0) {
-    where.tags = { hasSome: tags };
-  }
-
-  return where;
-}
-
 async function getHomePageData({
   page,
   query,
@@ -282,6 +247,17 @@ export default async function Home({
     maxRating,
   });
 
+  async function pickProblem() {
+    "use server";
+    const pool = await getListableProblemRoutes({
+      query,
+      tags,
+      minRating,
+      maxRating,
+    });
+    return pool[Math.floor(Math.random() * pool.length)] ?? null;
+  }
+
   return (
     <main id="main-content" tabIndex={-1} className="pb-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -297,17 +273,17 @@ export default async function Home({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-end gap-x-8 gap-y-4">
-            <dl className="flex gap-8">
+            <dl className="grid grid-cols-[5.5rem_3rem] gap-4">
               <Stat
                 label={activeFilterCount ? "Matching" : "Problems"}
                 value={totalCount.toLocaleString("en-US")}
               />
               <Stat
-                label={activeFilterCount ? "Verified matches" : "Verified"}
+                label="Verified"
                 value={verifiedCount.toLocaleString("en-US")}
               />
             </dl>
-            <LuckyButton />
+            <LuckyButton pickAction={pickProblem} disabled={totalCount === 0} />
           </div>
         </section>
 

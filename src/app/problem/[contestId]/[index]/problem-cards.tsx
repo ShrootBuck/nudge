@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Lightbulb } from "lucide-react";
+import posthog from "posthog-js";
 import type { ComponentType } from "react";
 import {
   Accordion,
@@ -25,7 +26,13 @@ import { hintLabel, type ProblemView } from "./problem-view-types";
 type IconType = ComponentType<{ className?: string }>;
 
 /** The hint ladder. Each hint opens on its own; an open hint lights up. */
-export function ProblemHints({ hints }: { hints: ProblemView["hints"] }) {
+export function ProblemHints({
+  hints,
+  problemId,
+}: {
+  hints: ProblemView["hints"];
+  problemId: string;
+}) {
   return (
     <Card className="gap-0 py-0">
       <SectionHeader
@@ -36,7 +43,17 @@ export function ProblemHints({ hints }: { hints: ProblemView["hints"] }) {
       />
       <Accordion multiple>
         {hints.map((hint, i) => (
-          <AccordionItem key={hint.id} value={hint.id}>
+          <AccordionItem
+            key={hint.id}
+            value={hint.id}
+            onOpenChange={(open) => {
+              if (open && posthog.__loaded)
+                posthog.capture("hint_revealed", {
+                  problem_id: problemId,
+                  hint_number: hint.order,
+                });
+            }}
+          >
             <AccordionTrigger className="items-center gap-3 rounded-none px-4 py-3 text-[15px] font-normal hover:bg-muted/50 hover:no-underline aria-expanded:font-medium sm:px-5">
               <span className="flex flex-1 items-center gap-3">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border font-mono text-xs text-muted-foreground tabular-nums group-aria-expanded/accordion-trigger:border-transparent group-aria-expanded/accordion-trigger:bg-brand group-aria-expanded/accordion-trigger:text-brand-foreground">
