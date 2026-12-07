@@ -210,11 +210,27 @@ async function getHomePageData({
   };
 }
 
-export default async function Home({
-  searchParams,
-}: {
+type CatalogPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+};
+
+export async function generateMetadata({ searchParams }: CatalogPageProps) {
+  const params = await searchParams;
+  const hasFilters = [
+    "q",
+    "tags",
+    "tag",
+    "minRating",
+    "maxRating",
+    "sort",
+  ].some((key) => Boolean(params[key]));
+  if (hasFilters) return { robots: { index: false, follow: true } };
+
+  const page = parsePageParam(params.page);
+  return { alternates: { canonical: buildPageUrl({}, page) } };
+}
+
+export default async function Home({ searchParams }: CatalogPageProps) {
   const params = await searchParams;
 
   const page = parsePageParam(params.page);

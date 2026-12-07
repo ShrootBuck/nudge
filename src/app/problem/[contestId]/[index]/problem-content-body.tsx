@@ -179,6 +179,7 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
 
             {problem.editorial && (
               <CollapsibleSection
+                keepMounted
                 icon={BookOpenText}
                 title="Editorial"
                 description="The whole argument, complexity included"
@@ -189,6 +190,7 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
 
             {problem.solution && (
               <CollapsibleSection
+                keepMounted
                 icon={Code2}
                 title="Solution"
                 description={solutionSectionDescription(problem.reviewStatus)}

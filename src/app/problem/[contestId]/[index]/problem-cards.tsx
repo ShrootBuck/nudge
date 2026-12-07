@@ -41,7 +41,7 @@ export function ProblemHints({
         description="Open one at a time, only as far as you need"
         className="border-b py-4 sm:py-5"
       />
-      <Accordion multiple>
+      <Accordion multiple keepMounted>
         {hints.map((hint, i) => (
           <AccordionItem
             key={hint.id}
@@ -100,6 +100,7 @@ export function CollapsibleSection({
   title,
   description,
   aside,
+  keepMounted,
   open,
   onOpenChange,
   children,
@@ -108,6 +109,7 @@ export function CollapsibleSection({
   title: string;
   description: string;
   aside?: React.ReactNode;
+  keepMounted?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
@@ -127,7 +129,10 @@ export function CollapsibleSection({
             <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-data-panel-open/trigger:rotate-180" />
           </span>
         </CollapsibleTrigger>
-        <CollapsibleContent className="border-t px-4 py-6 sm:px-5 sm:py-7">
+        <CollapsibleContent
+          keepMounted={keepMounted}
+          className="border-t px-4 py-6 sm:px-5 sm:py-7"
+        >
           {children}
         </CollapsibleContent>
       </Collapsible>
