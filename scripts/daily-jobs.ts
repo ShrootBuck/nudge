@@ -1,4 +1,5 @@
 import { reportDigest } from "../src/jobs/report-digest";
+import { syncContests } from "../src/jobs/sync-contests";
 import { syncProblems } from "../src/jobs/sync-problems";
 import { prisma } from "../src/lib/prisma";
 
@@ -25,6 +26,7 @@ try {
       let failed = false;
       for (const [name, run] of [
         ["sync-problems", syncProblems],
+        ["sync-contests", syncContests],
         ["report-digest", reportDigest],
       ] as const) {
         try {

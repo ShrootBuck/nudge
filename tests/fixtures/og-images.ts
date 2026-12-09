@@ -11,6 +11,7 @@ mock.module("next/cache", () => ({
 
 let problem: ProblemSocialData | null = {
   contestId: 921,
+  contestName: "VK Cup 2018 - Wild-card Round 1",
   index: "01",
   name: "A problem with a long title that should still fit on the social card",
   rating: 1900,
@@ -20,6 +21,7 @@ let problem: ProblemSocialData | null = {
   hintCount: 5,
   hasEditorial: true,
   seoDescription: null,
+  contentUpdatedAt: null,
   hasSolution: true,
 };
 let reads = 0;

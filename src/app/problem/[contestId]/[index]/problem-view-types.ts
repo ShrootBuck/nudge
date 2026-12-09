@@ -13,6 +13,10 @@ export type ReviewOutcome = Exclude<ReviewStatus, "UNREVIEWED">;
 export type ProblemView = {
   id: string;
   contestId: number;
+  /** The contest's name, or a stand-in until the daily sync stores it. */
+  contestName: string;
+  /** A spoiler-free summary of the task, when generation wrote one. */
+  summary: string | null;
   index: string;
   name: string;
   rating: number | null;

@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { parseCodeforcesProblemset } from "../src/lib/codeforces-api";
+import {
+  parseCodeforcesContestList,
+  parseCodeforcesProblemset,
+} from "../src/lib/codeforces-api";
 
 const problem = {
   contestId: 921,
@@ -64,5 +67,43 @@ describe("Codeforces problemset ingestion", () => {
     expect(() =>
       parseCodeforcesProblemset({ status: "OK", result: {} }),
     ).toThrow();
+  });
+});
+
+describe("Codeforces contest list ingestion", () => {
+  test("keeps valid contests, converts start times, and counts skipped records", () => {
+    const result = parseCodeforcesContestList({
+      status: "OK",
+      result: [
+        {
+          id: 1520,
+          name: "Codeforces Round 719 (Div. 3)",
+          type: "ICPC",
+          phase: "FINISHED",
+          startTimeSeconds: 1620225300,
+        },
+        { id: 2297, name: "Codeforces Round (Div. 2)", phase: "BEFORE" },
+        { id: 0, name: "Invalid contest" },
+        { id: 1, name: "bad\0name" },
+      ],
+    });
+    expect(result.contests).toEqual([
+      {
+        id: 1520,
+        name: "Codeforces Round 719 (Div. 3)",
+        startTime: new Date(1620225300 * 1000),
+      },
+      { id: 2297, name: "Codeforces Round (Div. 2)", startTime: null },
+    ]);
+    expect(result.skipped).toBe(2);
+  });
+
+  test("refuses failed or empty contest lists", () => {
+    expect(() =>
+      parseCodeforcesContestList({ status: "FAILED", comment: "down" }),
+    ).toThrow("Codeforces API failed: down");
+    expect(() =>
+      parseCodeforcesContestList({ status: "OK", result: [] }),
+    ).toThrow("no usable contests");
   });
 });

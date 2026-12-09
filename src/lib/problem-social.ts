@@ -8,6 +8,7 @@ export { formatProblemId, parseProblemRouteParams } from "./codeforces-problem";
 
 export type ProblemSocialData = {
   contestId: number;
+  contestName: string | null;
   index: string;
   name: string;
   rating: number | null;
@@ -17,11 +18,32 @@ export type ProblemSocialData = {
   hintCount: number;
   hasEditorial: boolean;
   seoDescription: string | null;
+  contentUpdatedAt: Date | null;
   hasSolution: boolean;
 };
 
-export function problemSocialTitle(problem: ProblemSocialData) {
+export function problemSocialTitle(
+  problem: Pick<ProblemSocialData, "contestId" | "index" | "name">,
+) {
   return `${formatProblemId(problem.contestId, problem.index)}: ${problem.name}`;
+}
+
+/**
+ * The search result title. It leads with what people type: the Codeforces
+ * problem ID and name, then what the page offers.
+ */
+export function problemSearchTitle(
+  problem: Pick<ProblemSocialData, "contestId" | "index" | "name">,
+) {
+  return `Codeforces ${problemSocialTitle(problem)} - Hints, Editorial & Solution`;
+}
+
+/** A contest's display name, or a stand-in until the daily sync stores it. */
+export function contestDisplayName(contest: {
+  id: number;
+  name: string | null;
+}) {
+  return contest.name ?? `Codeforces Contest ${contest.id}`;
 }
 
 function joinItems(items: string[]) {
@@ -61,6 +83,8 @@ export function problemSocialDescription(problem: ProblemSocialData) {
   if (problem.rating !== null) details.push(`Rated ${problem.rating}`);
   if (problem.tags.length > 0)
     details.push(`Topics: ${problem.tags.slice(0, 4).join(", ")}`);
+
+  if (problem.contestName) details.unshift(`From ${problem.contestName}`);
 
   const nameEnding = /[.!?]$/.test(problem.name) ? "" : ".";
   const description = `${lead} Codeforces ${problemId}: ${problem.name}${nameEnding}${

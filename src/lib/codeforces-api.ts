@@ -60,9 +60,9 @@ export function parseCodeforcesProblemset(value: unknown) {
   return { problems: [...uniqueProblems.values()], skipped, duplicates };
 }
 
-export async function fetchCodeforcesProblemset() {
+async function fetchCodeforcesJson(path: string, label: string) {
   const response = await fetchWithTimeout(
-    "https://codeforces.com/api/problemset.problems?lang=en",
+    `https://codeforces.com/api/${path}`,
     {
       timeoutMs: 20_000,
       redirect: "error",
@@ -81,7 +81,80 @@ export async function fetchCodeforcesProblemset() {
   const text = await readResponseTextWithLimit(
     response,
     32 * 1024 * 1024,
-    "Codeforces problemset response",
+    label,
   );
-  return parseCodeforcesProblemset(JSON.parse(text));
+  return JSON.parse(text) as unknown;
+}
+
+export async function fetchCodeforcesProblemset() {
+  return parseCodeforcesProblemset(
+    await fetchCodeforcesJson(
+      "problemset.problems?lang=en",
+      "Codeforces problemset response",
+    ),
+  );
+}
+
+const codeforcesContestSchema = z.object({
+  id: z.number().int().positive().max(MAX_CONTEST_ID),
+  name: textWithoutNul.pipe(z.string().max(500)),
+  startTimeSeconds: z.number().int().positive().optional(),
+});
+
+const codeforcesContestListSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("OK"),
+    result: z.array(z.unknown()).max(100_000),
+  }),
+  z.object({ status: z.literal("FAILED"), comment: z.string().optional() }),
+]);
+
+export type CodeforcesContest = {
+  id: number;
+  name: string;
+  startTime: Date | null;
+};
+
+export function parseCodeforcesContestList(value: unknown) {
+  const response = codeforcesContestListSchema.parse(value);
+  if (response.status === "FAILED") {
+    throw new Error(
+      `Codeforces API failed: ${response.comment?.slice(0, 500) ?? "unknown error"}`,
+    );
+  }
+
+  const contests = new Map<number, CodeforcesContest>();
+  let skipped = 0;
+  for (const candidate of response.result) {
+    const parsed = codeforcesContestSchema.safeParse(candidate);
+    if (!parsed.success) {
+      skipped++;
+      continue;
+    }
+    contests.set(parsed.data.id, {
+      id: parsed.data.id,
+      name: parsed.data.name,
+      startTime:
+        parsed.data.startTimeSeconds === undefined
+          ? null
+          : new Date(parsed.data.startTimeSeconds * 1000),
+    });
+  }
+
+  if (contests.size === 0) {
+    throw new Error(
+      `Codeforces returned no usable contests (${skipped} skipped); refusing to report a successful sync`,
+    );
+  }
+
+  return { contests: [...contests.values()], skipped };
+}
+
+export async function fetchCodeforcesContests() {
+  return parseCodeforcesContestList(
+    await fetchCodeforcesJson(
+      "contest.list?gym=false&lang=en",
+      "Codeforces contest list response",
+    ),
+  );
 }

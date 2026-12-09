@@ -1,9 +1,18 @@
 "use client";
 
-import { ArrowLeft, ArrowUpRight, BookOpenText, Code2 } from "lucide-react";
+import { ArrowUpRight, BookOpenText, Code2 } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { formatProblemId } from "@/lib/codeforces-problem";
 import { cfProblemUrl, cn } from "@/lib/utils";
 import {
   ProblemFooterLinks,
@@ -28,7 +38,15 @@ import {
   solutionSectionDescription,
 } from "./problem-view-types";
 
-export function ProblemContentBody({ problem }: { problem: ProblemView }) {
+export function ProblemContentBody({
+  problem,
+  related,
+}: {
+  problem: ProblemView;
+  /** Links to other problems from this contest and nearby contests. */
+  related?: ReactNode;
+}) {
+  const problemId = formatProblemId(problem.contestId, problem.index);
   const cfUrl = cfProblemUrl(problem.contestId, problem.index);
   const hasContent = problem.editorial !== null && problem.solution !== null;
   const isUnsolvable = problem.reviewStatus === "UNSOLVABLE";
@@ -43,23 +61,43 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
   return (
     <main id="main-content" tabIndex={-1} className="pb-20">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <nav className="mb-6">
-          <Button
-            variant="ghost"
-            nativeButton={false}
-            className="-ml-2.5 text-muted-foreground"
-            render={<Link href="/" />}
-          >
-            <ArrowLeft data-icon="inline-start" />
-            All problems
-          </Button>
-        </nav>
+        <Breadcrumb className="mb-6">
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink render={<Link href="/" />}>
+                Problems
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbLink
+                className="truncate"
+                render={<Link href={`/contest/${problem.contestId}`} />}
+              >
+                {problem.contestName}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{problemId}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
           <div className="min-w-0">
+            <p className="mb-2 font-mono text-sm text-muted-foreground">
+              Codeforces {problemId}
+            </p>
             <h1 className="mb-4 max-w-3xl break-words text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.12]">
               {problem.name}
             </h1>
+
+            {problem.summary && (
+              <p className="mb-5 max-w-2xl text-base/7 text-pretty text-muted-foreground">
+                {problem.summary}
+              </p>
+            )}
 
             <ProblemMetaRow
               problem={problem}
@@ -203,6 +241,8 @@ export function ProblemContentBody({ problem }: { problem: ProblemView }) {
             )}
           </div>
         )}
+
+        {related}
 
         <ProblemFooterLinks
           contestId={problem.contestId}

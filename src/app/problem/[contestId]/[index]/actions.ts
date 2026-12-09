@@ -1,7 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { PROBLEM_LIST_TAG, problemTag } from "@/lib/cache-tags";
+import { contestTag, PROBLEM_LIST_TAG, problemTag } from "@/lib/cache-tags";
 import { formatProblemId } from "@/lib/codeforces-problem";
 import { sendAdminLog } from "@/lib/discord";
 import { SITE_URL, verifyAdminPassword } from "@/lib/env";
@@ -83,6 +83,7 @@ export async function setProblemReviewStatus(
 
   updateTag(PROBLEM_LIST_TAG);
   updateTag(problemTag(problem.contestId, problem.index));
+  updateTag(contestTag(problem.contestId));
 
   const tag = formatProblemId(problem.contestId, problem.index);
   const link = `${SITE_URL}/problem/${problem.contestId}/${problem.index}`;
@@ -152,6 +153,7 @@ export async function regenerateProblemContent(
 
   updateTag(PROBLEM_LIST_TAG);
   updateTag(problemTag(problem.contestId, problem.index));
+  updateTag(contestTag(problem.contestId));
 
   const tag = formatProblemId(problem.contestId, problem.index);
   const link = `${SITE_URL}/problem/${problem.contestId}/${problem.index}`;

@@ -1,4 +1,3 @@
-import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrandMark } from "@/components/brand-mark";
@@ -11,10 +10,11 @@ const REPOSITORY_URL = "https://github.com/ShrootBuck/nudge";
 const FOOTER_LINK_TEXT =
   "text-foreground underline decoration-border underline-offset-4 transition-colors";
 
-async function SiteVersion() {
-  await io();
-
-  const commit = process.env.SOURCE_COMMIT?.trim();
+// Coolify passes SOURCE_COMMIT to the image build (see Dockerfile), and
+// next.config.ts inlines it as NUDGE_BUILD_COMMIT. A build-time value needs no
+// request-time boundary, so every page can stay fully static.
+function SiteVersion() {
+  const commit = process.env.NUDGE_BUILD_COMMIT;
   if (!commit || !/^[a-f0-9]{40}$/i.test(commit)) return null;
 
   return (

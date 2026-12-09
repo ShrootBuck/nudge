@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Pagination,
@@ -20,6 +21,8 @@ import {
   getListableProblemRoutes,
 } from "@/lib/problem-read-cache";
 import { normalizeProblemSearch } from "@/lib/problem-search";
+import { JsonLd, websiteJsonLd } from "@/lib/structured-data";
+import { CatalogSkeleton } from "./catalog-skeleton";
 import { LuckyButton } from "./lucky-button";
 import { ProblemFilters } from "./problem-filters";
 import { ProblemList } from "./problem-list";
@@ -230,7 +233,17 @@ export async function generateMetadata({ searchParams }: CatalogPageProps) {
   return { alternates: { canonical: buildPageUrl({}, page) } };
 }
 
-export default async function Home({ searchParams }: CatalogPageProps) {
+// The catalog's boundary lives here rather than in a root loading.tsx, so
+// problem and contest pages render without a skeleton in their static HTML.
+export default function Home(props: CatalogPageProps) {
+  return (
+    <Suspense fallback={<CatalogSkeleton />}>
+      <Catalog {...props} />
+    </Suspense>
+  );
+}
+
+async function Catalog({ searchParams }: CatalogPageProps) {
   const params = await searchParams;
 
   const page = parsePageParam(params.page);
@@ -276,6 +289,9 @@ export default async function Home({ searchParams }: CatalogPageProps) {
 
   return (
     <main id="main-content" tabIndex={-1} className="pb-16">
+      {safePage === 1 && activeFilterCount === 0 && (
+        <JsonLd data={websiteJsonLd} />
+      )}
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <section className="flex flex-col gap-6 pt-8 pb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <div className="min-w-0 max-w-2xl">

@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function Loading() {
+export function CatalogSkeleton() {
   return (
     <main id="main-content" tabIndex={-1} aria-busy="true" className="pb-16">
       <output className="sr-only">Loading problems...</output>

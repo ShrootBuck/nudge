@@ -87,7 +87,7 @@ function SectionHeader({
     <CardHeader className={className}>
       <CardTitle className="flex items-center gap-3">
         <Icon className="size-[18px] text-muted-foreground" />
-        {title}
+        <h2>{title}</h2>
       </CardTitle>
       <CardDescription className="pl-[30px]">{description}</CardDescription>
     </CardHeader>

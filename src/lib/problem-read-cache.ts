@@ -1,7 +1,12 @@
 import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import { MAX_RATING, MIN_RATING } from "@/app/rating-constants";
-import { PROBLEM_LIST_TAG, problemTag } from "@/lib/cache-tags";
+import {
+  CONTEST_LIST_TAG,
+  contestTag,
+  PROBLEM_LIST_TAG,
+  problemTag,
+} from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
 import { problemSearchWhere } from "@/lib/problem-search";
@@ -75,6 +80,138 @@ export async function getListableProblemRoutes(
   });
 }
 
+/** Every indexable problem with the time its current content was generated. */
+export async function getSitemapProblems() {
+  "use cache";
+
+  cacheLife("days");
+  cacheTag(PROBLEM_LIST_TAG);
+
+  const problems = await prisma.problem.findMany({
+    where: listableWhere(),
+    select: {
+      contestId: true,
+      index: true,
+      editorial: { select: { createdAt: true } },
+    },
+    orderBy: [{ contestId: "desc" }, { index: "asc" }],
+  });
+  return problems.map((problem) => ({
+    contestId: problem.contestId,
+    index: problem.index,
+    lastModified: problem.editorial?.createdAt ?? null,
+  }));
+}
+
+export type ContestSummary = { id: number; name: string | null };
+
+export type ContestProblemLink = {
+  id: string;
+  contestId: number;
+  index: string;
+  name: string;
+  rating: number | null;
+  tags: string[];
+  reviewStatus: string;
+};
+
+export type ContestNeighborhood = {
+  contest: ContestSummary;
+  startTime: Date | null;
+  /** Problems in this contest that have published hints and solutions. */
+  problems: ContestProblemLink[];
+  previous: ContestSummary | null;
+  next: ContestSummary | null;
+};
+
+async function contestNames(ids: number[]) {
+  const contests = await prisma.contest.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  return new Map(contests.map((contest) => [contest.id, contest.name]));
+}
+
+/** A contest's published problems and the nearest contests with published problems. */
+export async function getContestNeighborhood(
+  contestId: number,
+): Promise<ContestNeighborhood> {
+  "use cache";
+
+  cacheLife("days");
+  cacheTag(contestTag(contestId));
+
+  const [problems, previous, next, contest] = await Promise.all([
+    prisma.problem.findMany({
+      where: { AND: [listableWhere(), { contestId }] },
+      select: {
+        id: true,
+        contestId: true,
+        index: true,
+        name: true,
+        rating: true,
+        tags: true,
+        reviewStatus: true,
+      },
+    }),
+    // Lower IDs are older contests.
+    prisma.problem.findFirst({
+      where: { AND: [listableWhere(), { contestId: { lt: contestId } }] },
+      orderBy: { contestId: "desc" },
+      select: { contestId: true },
+    }),
+    prisma.problem.findFirst({
+      where: { AND: [listableWhere(), { contestId: { gt: contestId } }] },
+      orderBy: { contestId: "asc" },
+      select: { contestId: true },
+    }),
+    prisma.contest.findUnique({
+      where: { id: contestId },
+      select: { name: true, startTime: true },
+    }),
+  ]);
+
+  const neighborIds = [previous?.contestId, next?.contestId].filter(
+    (id): id is number => id !== undefined,
+  );
+  const names = await contestNames(neighborIds);
+  const summary = (id: number | undefined): ContestSummary | null =>
+    id === undefined ? null : { id, name: names.get(id) ?? null };
+
+  return {
+    contest: { id: contestId, name: contest?.name ?? null },
+    startTime: contest?.startTime ?? null,
+    // Codeforces indexes sort naturally: A, B, C1, C2, ..., 01, 02.
+    problems: problems.sort((a, b) =>
+      a.index.localeCompare(b.index, "en", { numeric: true }),
+    ),
+    previous: summary(previous?.contestId),
+    next: summary(next?.contestId),
+  };
+}
+
+/** Contests with at least one published problem, newest first. */
+export async function getListableContests() {
+  "use cache";
+
+  cacheLife("days");
+  cacheTag(PROBLEM_LIST_TAG);
+  cacheTag(CONTEST_LIST_TAG);
+
+  const rows = await prisma.problem.groupBy({
+    by: ["contestId"],
+    where: listableWhere(),
+    _count: { _all: true },
+    orderBy: { contestId: "desc" },
+  });
+  const names = await contestNames(rows.map((row) => row.contestId));
+  return rows.map((row) => ({
+    id: row.contestId,
+    name: names.get(row.contestId) ?? null,
+    problemCount: row._count._all,
+  }));
+}
+
 export async function getProblemSocialData(
   contestId: number,
   index: string,
@@ -96,10 +233,17 @@ export async function getProblemSocialData(
       runState: true,
       reviewStatus: true,
       _count: { select: { hints: true } },
-      editorial: { select: { seoDescription: true } },
+      editorial: { select: { seoDescription: true, createdAt: true } },
       solution: { select: { id: true } },
     },
   });
+  const contest = problem
+    ? await prisma.contest.findUnique({
+        where: { id: contestId },
+        select: { name: true },
+      })
+    : null;
+  cacheTag(contestTag(contestId));
 
   if (!problem) {
     cacheLife("minutes");
@@ -114,6 +258,7 @@ export async function getProblemSocialData(
 
   return {
     contestId: problem.contestId,
+    contestName: contest?.name ?? null,
     index: problem.index,
     name: problem.name,
     rating: problem.rating,
@@ -123,6 +268,7 @@ export async function getProblemSocialData(
     hintCount: problem._count.hints,
     hasEditorial: problem.editorial !== null,
     seoDescription: problem.editorial?.seoDescription ?? null,
+    contentUpdatedAt: problem.editorial?.createdAt ?? null,
     hasSolution: problem.solution !== null,
   };
 }
