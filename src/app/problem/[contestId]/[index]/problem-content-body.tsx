@@ -217,6 +217,7 @@ export function ProblemContentBody({
 
             {problem.editorial && (
               <CollapsibleSection
+                id="editorial"
                 keepMounted
                 icon={BookOpenText}
                 title="Editorial"
@@ -228,6 +229,7 @@ export function ProblemContentBody({
 
             {problem.solution && (
               <CollapsibleSection
+                id="solution"
                 keepMounted
                 icon={Code2}
                 title="Solution"

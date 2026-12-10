@@ -96,6 +96,7 @@ function SectionHeader({
 
 /** A card whose header opens and closes its body. */
 export function CollapsibleSection({
+  id,
   icon,
   title,
   description,
@@ -105,6 +106,7 @@ export function CollapsibleSection({
   onOpenChange,
   children,
 }: {
+  id?: string;
   icon: IconType;
   title: string;
   description: string;
@@ -115,7 +117,7 @@ export function CollapsibleSection({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="gap-0 py-0">
+    <Card id={id} className="scroll-mt-20 gap-0 py-0">
       <Collapsible open={open} onOpenChange={onOpenChange}>
         <CollapsibleTrigger className="group/trigger flex w-full cursor-pointer items-start gap-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
           <SectionHeader
