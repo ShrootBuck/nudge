@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-import { CurrentModel } from "@/components/current-model";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -99,7 +98,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <TooltipProvider delay={300}>
-          <Navbar currentModel={<CurrentModel />} />
+          <Navbar />
           {children}
           <Footer />
         </TooltipProvider>

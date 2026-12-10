@@ -3,7 +3,7 @@
 import { Menu, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
 import { CommandMenu } from "@/components/command-menu";
 import { GitHubIcon } from "@/components/github-icon";
@@ -85,7 +85,7 @@ function MobileNavigation() {
   );
 }
 
-export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
+export function Navbar() {
   const [commandOpen, setCommandOpen] = useState(false);
 
   return (
@@ -94,7 +94,7 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
         aria-label="Main navigation"
         className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-4">
+        <div className="flex min-w-0 flex-1 items-center">
           <Link
             href="/"
             aria-label="Nudge home"
@@ -103,7 +103,6 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
             <BrandMark className="size-6 shrink-0" />
             Nudge
           </Link>
-          <div className="flex h-6 min-w-0 items-center">{currentModel}</div>
         </div>
 
         <div className="hidden shrink-0 items-center gap-1 md:flex">
