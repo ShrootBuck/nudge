@@ -101,21 +101,16 @@ describe("self-hosted generation transcripts", () => {
     ).rejects.toThrow("outside");
   });
 
-  test("routes old production keys through the configured production service", () => {
+  test("requires a valid transcript path on the configured production origin", () => {
     const expected = new URL("https://nudge.wiki/api/transcripts/");
     const path = `/api/transcripts/${"a".repeat(64)}.json`;
-    const legacy = `https://nudge.zaydkrunz.com${path}`;
-    expect(transcriptDeletionUrl(legacy, expected).href).toBe(
-      `https://nudge.wiki${path}`,
-    );
+    const url = `https://nudge.wiki${path}`;
+    expect(transcriptDeletionUrl(url, expected).href).toBe(url);
     expect(() =>
-      transcriptDeletionUrl(legacy, new URL("https://staging.example")),
+      transcriptDeletionUrl(`https://nudge.wiki.example${path}`, expected),
     ).toThrow("outside");
     expect(() =>
-      transcriptDeletionUrl(legacy.replace(".com", ".com.example"), expected),
-    ).toThrow("outside");
-    expect(() =>
-      transcriptDeletionUrl(legacy.replace(path, "/other/file.json"), expected),
+      transcriptDeletionUrl("https://nudge.wiki/other/file.json", expected),
     ).toThrow("outside");
   });
 

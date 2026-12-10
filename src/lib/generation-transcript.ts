@@ -108,12 +108,8 @@ export function transcriptDeletionUrl(
   expected = siteApiUrl(TRANSCRIPT_ROUTE),
 ) {
   const target = new URL(url, expected);
-  // Historical production links use the old hostname for the same storage volume.
-  const legacyProductionLink =
-    expected.origin === "https://nudge.wiki" &&
-    target.origin === "https://nudge.zaydkrunz.com";
   if (
-    (target.origin !== expected.origin && !legacyProductionLink) ||
+    target.origin !== expected.origin ||
     !target.pathname.startsWith(TRANSCRIPT_ROUTE) ||
     !validTranscriptKey(target.pathname.slice(TRANSCRIPT_ROUTE.length))
   ) {
