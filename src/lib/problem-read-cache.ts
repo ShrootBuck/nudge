@@ -204,13 +204,25 @@ export async function getListableContests() {
     _count: { _all: true },
     orderBy: { contestId: "desc" },
   });
-  const names = await contestNames(rows.map((row) => row.contestId));
+  const contests = new Map(
+    (
+      await prisma.contest.findMany({
+        where: { id: { in: rows.map((row) => row.contestId) } },
+        select: { id: true, name: true, startTime: true },
+      })
+    ).map((contest) => [contest.id, contest]),
+  );
   return rows.map((row) => ({
     id: row.contestId,
-    name: names.get(row.contestId) ?? null,
+    name: contests.get(row.contestId)?.name ?? null,
+    startTime: contests.get(row.contestId)?.startTime ?? null,
     problemCount: row._count._all,
   }));
 }
+
+export type ListableContest = Awaited<
+  ReturnType<typeof getListableContests>
+>[number];
 
 export async function getProblemSocialData(
   contestId: number,

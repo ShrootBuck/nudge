@@ -31,6 +31,19 @@ export type ProblemListItem = {
   reviewStatus: string;
 };
 
+export function ProblemListEmpty({ message }: { message: string }) {
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <SearchX />
+        </EmptyMedia>
+        <EmptyTitle>{message}</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
 export function ProblemList({
   problems,
   emptyMessage,
@@ -39,16 +52,7 @@ export function ProblemList({
   emptyMessage: string;
 }) {
   if (problems.length === 0) {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <SearchX />
-          </EmptyMedia>
-          <EmptyTitle>{emptyMessage}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <ProblemListEmpty message={emptyMessage} />;
   }
 
   return (

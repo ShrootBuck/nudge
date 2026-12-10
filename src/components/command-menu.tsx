@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { searchProblems } from "@/app/actions";
+import { searchContests, searchProblems } from "@/app/actions";
 import { RatingMark } from "@/components/rating-mark";
 import {
   Command,
@@ -28,6 +28,8 @@ type SearchResult = {
   tags: string[];
 };
 
+type ContestResult = Awaited<ReturnType<typeof searchContests>>[number];
+
 type SearchStatus = "idle" | "loading" | "success" | "error";
 
 export function CommandMenu({
@@ -40,6 +42,7 @@ export function CommandMenu({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [contests, setContests] = useState<ContestResult[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const requestSequence = useRef(0);
 
@@ -59,23 +62,26 @@ export function CommandMenu({
     const requestId = ++requestSequence.current;
 
     setResults([]);
+    setContests([]);
     if (!open || normalizedQuery.length === 0) {
-      setResults([]);
       setStatus("idle");
       return;
     }
 
     setStatus("loading");
     const delayDebounceFn = setTimeout(() => {
-      void searchProblems(normalizedQuery)
-        .then((data) => {
+      void Promise.all([
+        searchProblems(normalizedQuery),
+        searchContests(normalizedQuery),
+      ])
+        .then(([problemData, contestData]) => {
           if (requestSequence.current !== requestId) return;
-          setResults(data);
+          setResults(problemData);
+          setContests(contestData);
           setStatus("success");
         })
         .catch(() => {
           if (requestSequence.current !== requestId) return;
-          setResults([]);
           setStatus("error");
         });
     }, 200);
@@ -86,23 +92,49 @@ export function CommandMenu({
     };
   }, [query, open]);
 
-  const onSelect = (problem: SearchResult) => {
+  const go = (href: string) => {
     setOpen(false);
     setQuery("");
-    router.push(`/problem/${problem.contestId}/${problem.index}`);
+    router.push(href);
   };
+
+  const contestGroup = contests.length > 0 && (
+    <CommandGroup heading="Contests">
+      {contests.map((contest) => (
+        <CommandItem
+          key={contest.id}
+          value={`contest ${contest.id}`}
+          aria-label={contest.name}
+          onSelect={() => go(`/contest/${contest.id}`)}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">
+              {contest.id}
+            </span>
+            <span className="min-w-0 truncate">{contest.name}</span>
+            <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+              {contest.problemCount}{" "}
+              {contest.problemCount === 1 ? "problem" : "problems"}
+            </span>
+          </div>
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+  // A bare contest ID or contest URL is most likely after the contest itself.
+  const contestsFirst = looksLikeContest(query.trim());
 
   return (
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Search problems"
-      description="Search available Codeforces problems by ID, name, or problem URL."
+      title="Search problems and contests"
+      description="Search available Codeforces problems and contests by ID, name, or URL."
       showCloseButton
     >
       <Command shouldFilter={false}>
         <CommandInput
-          placeholder="Problem ID, name, or Codeforces URL"
+          placeholder="Problem, contest, or Codeforces URL"
           maxLength={MAX_PROBLEM_INPUT_LENGTH}
           value={query}
           onValueChange={setQuery}
@@ -113,7 +145,7 @@ export function CommandMenu({
             {status === "loading" && "Searching…"}
             {status === "success" && (
               <div className="flex flex-col items-center gap-2">
-                <span>No completed problems found</span>
+                <span>No problems or contests found</span>
                 <Link
                   href="/request"
                   onClick={() => setOpen(false)}
@@ -125,14 +157,17 @@ export function CommandMenu({
             )}
             {status === "error" && "Search failed. Try again"}
           </CommandEmpty>
+          {contestsFirst && contestGroup}
           {results.length > 0 && (
-            <CommandGroup heading="Results">
+            <CommandGroup heading="Problems">
               {results.map((problem) => (
                 <CommandItem
                   key={problem.id}
                   value={`${formatProblemId(problem.contestId, problem.index)} ${problem.name}`}
                   aria-label={`${formatProblemId(problem.contestId, problem.index)}: ${problem.name}`}
-                  onSelect={() => onSelect(problem)}
+                  onSelect={() =>
+                    go(`/problem/${problem.contestId}/${problem.index}`)
+                  }
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">
@@ -150,8 +185,16 @@ export function CommandMenu({
               ))}
             </CommandGroup>
           )}
+          {!contestsFirst && contestGroup}
         </CommandList>
       </Command>
     </CommandDialog>
+  );
+}
+
+function looksLikeContest(query: string) {
+  return (
+    /^\d+$/.test(query) ||
+    /codeforces\.com\/contest\/\d+\/?(?:[?#].*)?$/i.test(query)
   );
 }

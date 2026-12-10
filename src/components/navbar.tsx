@@ -117,7 +117,7 @@ export function Navbar({ currentModel }: { currentModel?: ReactNode }) {
             variant="outline"
             size="icon"
             onClick={() => setCommandOpen(true)}
-            aria-label="Search problems"
+            aria-label="Search problems and contests"
             aria-haspopup="dialog"
             className="text-muted-foreground lg:w-48 lg:justify-start lg:gap-2 lg:px-2.5"
           >

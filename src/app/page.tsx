@@ -2,16 +2,8 @@ import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ListPagination, parsePageParam } from "@/components/list-pagination";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import { PROBLEM_LIST_TAG } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 
@@ -50,12 +42,6 @@ function parseTagsParam(value: string | string[] | undefined): string[] {
   )
     .sort((a, b) => a.localeCompare(b))
     .slice(0, MAX_TAG_FILTERS);
-}
-
-function parsePageParam(value: string | string[] | undefined) {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) return 1;
-  const page = Number(value);
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
 function parseRatingBound(
@@ -352,80 +338,14 @@ async function Catalog({ searchParams }: CatalogPageProps) {
           />
         </section>
 
-        {totalPages > 1 && (
-          <ProblemPagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            searchParams={params}
-          />
-        )}
+        <ListPagination
+          label="Problem list pages"
+          currentPage={safePage}
+          totalPages={totalPages}
+          hrefForPage={(p) => buildPageUrl(params, p)}
+        />
       </div>
     </main>
-  );
-}
-
-function ProblemPagination({
-  currentPage,
-  totalPages,
-  searchParams,
-}: {
-  currentPage: number;
-  totalPages: number;
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
-  const pages: Array<number | "ellipsis-left" | "ellipsis-right"> = [];
-
-  if (totalPages <= 7) {
-    for (let i = 1; i <= totalPages; i++) pages.push(i);
-  } else {
-    pages.push(1);
-    if (currentPage > 3) pages.push("ellipsis-left");
-    for (
-      let i = Math.max(2, currentPage - 1);
-      i <= Math.min(totalPages - 1, currentPage + 1);
-      i++
-    ) {
-      pages.push(i);
-    }
-    if (currentPage < totalPages - 2) pages.push("ellipsis-right");
-    pages.push(totalPages);
-  }
-
-  return (
-    <Pagination aria-label="Problem list pages" className="mt-8">
-      <PaginationContent>
-        {currentPage > 1 && (
-          <PaginationItem>
-            <PaginationPrevious
-              href={buildPageUrl(searchParams, currentPage - 1)}
-            />
-          </PaginationItem>
-        )}
-        {pages.map((p) => (
-          <PaginationItem key={p}>
-            {p === "ellipsis-left" || p === "ellipsis-right" ? (
-              <PaginationEllipsis />
-            ) : (
-              <PaginationLink
-                href={buildPageUrl(searchParams, p)}
-                isActive={p === currentPage}
-                aria-label={`Page ${p}`}
-                className="tabular-nums"
-              >
-                {p}
-              </PaginationLink>
-            )}
-          </PaginationItem>
-        ))}
-        {currentPage < totalPages && (
-          <PaginationItem>
-            <PaginationNext
-              href={buildPageUrl(searchParams, currentPage + 1)}
-            />
-          </PaginationItem>
-        )}
-      </PaginationContent>
-    </Pagination>
   );
 }
 

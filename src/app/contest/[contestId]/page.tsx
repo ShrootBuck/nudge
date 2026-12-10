@@ -12,7 +12,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { parseContestId } from "@/lib/codeforces-problem";
+import { formatContestDate } from "@/lib/contest-search";
 import { getContestNeighborhood } from "@/lib/problem-read-cache";
 import { contestDisplayName } from "@/lib/problem-social";
 import { createPageMetadata } from "@/lib/site-metadata";
@@ -138,18 +140,17 @@ export default async function ContestPage({ params }: ContestPageProps) {
 
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="mb-2 font-mono text-sm text-muted-foreground">
-              Codeforces contest {contest.id}
+            <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm text-muted-foreground">
+              <span>Codeforces contest {contest.id}</span>
               {startTime && (
                 <>
-                  {" · "}
+                  <Separator
+                    aria-hidden="true"
+                    orientation="vertical"
+                    className="h-3.5 data-vertical:self-center"
+                  />
                   <time dateTime={startTime.toISOString()}>
-                    {startTime.toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                      timeZone: "UTC",
-                    })}
+                    {formatContestDate(startTime)}
                   </time>
                 </>
               )}
