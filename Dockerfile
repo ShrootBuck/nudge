@@ -10,7 +10,11 @@ RUN bun install --frozen-lockfile
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG SOURCE_COMMIT
-RUN --mount=type=secret,id=HOG_PERSONAL_API_KEY \
+# Coolify passes SOURCE_COMMIT as a build secret and adds the mount to every
+# RUN line except ones that already mount something, like this one. The
+# footer's version label needs it at build time, so mount it here explicitly.
+RUN --mount=type=secret,id=SOURCE_COMMIT,env=SOURCE_COMMIT \
+    --mount=type=secret,id=HOG_PERSONAL_API_KEY \
     if [ -f /run/secrets/HOG_PERSONAL_API_KEY ]; then export HOG_PERSONAL_API_KEY="$(cat /run/secrets/HOG_PERSONAL_API_KEY)"; fi && \
     bun --bun run build
 

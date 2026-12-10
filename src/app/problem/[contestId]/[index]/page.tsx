@@ -205,7 +205,7 @@ function problemJsonLd(
   const path = `/problem/${problem.contestId}/${problem.index}`;
   return [
     breadcrumbJsonLd([
-      { name: "Problems", path: "/" },
+      { name: "Contests", path: "/contests" },
       { name: problem.contestName, path: `/contest/${problem.contestId}` },
       { name: `${problemId}: ${problem.name}`, path },
     ]),

@@ -64,8 +64,8 @@ export function ProblemContentBody({
         <Breadcrumb className="mb-6">
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href="/" />}>
-                Problems
+              <BreadcrumbLink render={<Link href="/contests" />}>
+                Contests
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
