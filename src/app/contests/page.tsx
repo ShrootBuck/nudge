@@ -114,13 +114,20 @@ async function ContestList({ searchParams }: ContestsPageProps) {
   return (
     <>
       <div className="mt-8">
-        <ContestSearch
-          query={query}
-          resultLabel={query ? `${count} matching ${noun}` : `${count} ${noun}`}
-        />
+        <ContestSearch query={query} />
       </div>
 
-      <section aria-label="Contests" className="mt-6">
+      <section
+        id="contest-list"
+        aria-label="Contests"
+        className="mt-5 scroll-mt-20"
+      >
+        <p
+          aria-live="polite"
+          className="mb-3 text-sm text-muted-foreground tabular-nums"
+        >
+          {query ? `${count} matching ${noun}` : `${count} ${noun}`}
+        </p>
         {pageContests.length > 0 ? (
           <ContestRows contests={pageContests} />
         ) : (
@@ -137,6 +144,7 @@ async function ContestList({ searchParams }: ContestsPageProps) {
         currentPage={safePage}
         totalPages={totalPages}
         hrefForPage={(p) => contestsHref(query, p)}
+        resultsId="contest-list"
       />
     </>
   );
@@ -191,8 +199,8 @@ function ContestListSkeleton() {
       <output className="sr-only">Loading contests...</output>
       <div aria-hidden="true">
         <Skeleton className="mt-8 h-10 w-full rounded-lg" />
-        <Skeleton className="mt-2 h-4 w-24" />
-        <Skeleton className="mt-6 h-96 w-full rounded-xl" />
+        <Skeleton className="mt-5 h-5 w-24" />
+        <Skeleton className="mt-3 h-96 w-full rounded-xl" />
       </div>
     </>
   );

@@ -261,6 +261,11 @@ async function Catalog({ searchParams }: CatalogPageProps) {
     minRating,
     maxRating,
   });
+  const firstResult = (safePage - 1) * PAGE_SIZE + 1;
+  const lastResult = firstResult + problems.length - 1;
+  const resultRange = problems.length
+    ? `${firstResult.toLocaleString("en-US")}–${lastResult.toLocaleString("en-US")} of ${totalCount.toLocaleString("en-US")}`
+    : "0 results";
 
   async function pickProblem() {
     "use server";
@@ -305,7 +310,7 @@ async function Catalog({ searchParams }: CatalogPageProps) {
           </div>
         </section>
 
-        <Card>
+        <Card size="sm">
           <CardContent>
             <ProblemFilters
               query={query}
@@ -314,17 +319,21 @@ async function Catalog({ searchParams }: CatalogPageProps) {
               maxRating={maxRating}
               sort={sort}
               availableTags={availableTags}
-              totalCount={totalCount}
               maxTagFilters={MAX_TAG_FILTERS}
             />
           </CardContent>
         </Card>
 
-        <section id="problem-list" className="mt-10 scroll-mt-20">
-          <div className="mb-4">
-            <h2 className="text-lg font-medium">Browse problems</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Each problem opens to its hints, editorial, and solution
+        <section id="problem-list" className="mt-6 scroll-mt-20">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-lg font-medium">
+              {activeFilterCount ? "Search results" : "Browse problems"}
+            </h2>
+            <p
+              aria-live="polite"
+              className="text-sm text-muted-foreground tabular-nums"
+            >
+              {resultRange}
             </p>
           </div>
 
@@ -343,6 +352,7 @@ async function Catalog({ searchParams }: CatalogPageProps) {
           currentPage={safePage}
           totalPages={totalPages}
           hrefForPage={(p) => buildPageUrl(params, p)}
+          resultsId="problem-list"
         />
       </div>
     </main>

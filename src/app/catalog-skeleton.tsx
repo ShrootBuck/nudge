@@ -19,12 +19,19 @@ export function CatalogSkeleton() {
             <Skeleton className="h-10 w-52 rounded-lg" />
           </div>
         </div>
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:p-4">
+        <div className="grid gap-2 rounded-xl bg-card p-3 ring-1 ring-foreground/10 lg:grid-cols-[minmax(0,1fr)_auto]">
           <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-5 w-32" />
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-[13rem_8rem_8.5rem]">
+            <Skeleton className="col-span-2 h-10 md:col-span-1" />
+            <Skeleton className="h-10" />
+            <Skeleton className="h-10" />
+          </div>
         </div>
-        <div className="mt-10 flex flex-col gap-4">
-          <Skeleton className="h-6 w-44" />
+        <div className="mt-6 flex flex-col gap-3">
+          <div className="flex justify-between">
+            <Skeleton className="h-7 w-36" />
+            <Skeleton className="h-5 w-24" />
+          </div>
           <Skeleton className="h-96 w-full rounded-xl" />
         </div>
       </div>

@@ -1,9 +1,8 @@
 "use client";
 
 import {
+  ArrowDownUp,
   ChevronDown,
-  ListFilter,
-  Search,
   SlidersHorizontal,
   Tag,
   X,
@@ -17,6 +16,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { CatalogSearchInput } from "@/components/catalog-search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,12 +36,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import {
   Popover,
   PopoverContent,
@@ -64,7 +58,6 @@ export function ProblemFilters({
   maxRating,
   sort,
   availableTags,
-  totalCount,
   maxTagFilters,
 }: {
   query: string;
@@ -73,7 +66,6 @@ export function ProblemFilters({
   maxRating: number;
   sort: ProblemSort;
   availableTags: string[];
-  totalCount: number;
   maxTagFilters: number;
 }) {
   const router = useRouter();
@@ -160,14 +152,14 @@ export function ProblemFilters({
     setSearchValue(term);
     clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(() => {
-      updateParams({ q: term || null });
+      updateParams({ q: term.trim() || null });
     }, 300);
   }
 
-  function clearSearch() {
+  function submitSearch(term: string) {
     clearTimeout(searchTimeoutRef.current);
-    setSearchValue("");
-    updateParams({ q: null });
+    setSearchValue(term);
+    updateParams({ q: term.trim() || null });
   }
 
   function commitRating(next: readonly number[]) {
@@ -232,10 +224,6 @@ export function ProblemFilters({
     minRating !== MIN_RATING || maxRating !== MAX_RATING;
   const sliderRatingActive =
     sliderValue[0] !== MIN_RATING || sliderValue[1] !== MAX_RATING;
-  const activeFilterCount =
-    (query ? 1 : 0) +
-    (committedRatingActive ? 1 : 0) +
-    (tags.length > 0 ? 1 : 0);
   const sortLabel = problemSortLabel(sort);
 
   // Push selected tags to the top of the tag list for nicer UX.
@@ -248,7 +236,7 @@ export function ProblemFilters({
   const sortTriggerContent = (
     <>
       <span className="flex min-w-0 items-center gap-2">
-        <ListFilter
+        <ArrowDownUp
           data-icon="inline-start"
           className="text-muted-foreground"
         />
@@ -265,11 +253,7 @@ export function ProblemFilters({
           data-icon="inline-start"
           className="text-muted-foreground"
         />
-        <span className="truncate tabular-nums">
-          {sliderRatingActive
-            ? `${sliderValue[0]}–${sliderValue[1]}`
-            : "Rating"}
-        </span>
+        <span>Rating</span>
       </span>
       <ChevronDown data-icon="inline-end" />
     </>
@@ -278,8 +262,11 @@ export function ProblemFilters({
   const tagTriggerContent = (
     <>
       <span className="flex min-w-0 items-center gap-2">
-        <Tag data-icon="inline-start" className="text-muted-foreground" />
-        <span className="truncate">Tags</span>
+        <Tag
+          data-icon="inline-start"
+          className="hidden text-muted-foreground min-[375px]:block"
+        />
+        <span>Tags</span>
       </span>
       <span className="flex shrink-0 items-center gap-1">
         {tags.length > 0 && <Badge variant="secondary">{tags.length}</Badge>}
@@ -388,116 +375,19 @@ export function ProblemFilters({
   );
 
   return (
-    <div className="flex flex-col gap-4" aria-busy={isPending}>
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
-        <div className="min-w-0 flex-1">
-          <InputGroup className="h-10 rounded-lg border-border bg-background">
-            <label htmlFor="problem-search" className="sr-only">
-              Search problems by name, ID, or Codeforces URL
-            </label>
-            <InputGroupInput
-              id="problem-search"
-              placeholder="Problem ID, name, or Codeforces URL"
-              maxLength={MAX_PROBLEM_INPUT_LENGTH}
-              value={searchValue}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="text-base placeholder:text-muted-foreground md:text-sm"
-            />
-            <InputGroupAddon align="inline-start" aria-hidden="true">
-              <Search />
-            </InputGroupAddon>
-            {searchValue && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  aria-label="Clear search"
-                  onClick={clearSearch}
-                >
-                  <X />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <CatalogSearchInput
+          label="Search problems by name, ID, or Codeforces URL"
+          placeholder="Name, ID, or Codeforces URL"
+          maxLength={MAX_PROBLEM_INPUT_LENGTH}
+          value={searchValue}
+          isPending={isPending}
+          onChange={handleSearch}
+          onSearch={submitSearch}
+        />
 
-          <div
-            aria-live="polite"
-            className="mt-2 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
-          >
-            <span>
-              <span className="tabular-nums">
-                {totalCount.toLocaleString("en-US")}
-              </span>{" "}
-              {totalCount === 1 ? "match" : "matches"}
-            </span>
-            {activeFilterCount > 0 && (
-              <span>
-                {activeFilterCount} active filter
-                {activeFilterCount === 1 ? "" : "s"}
-              </span>
-            )}
-            {(tags.length > 0 || committedRatingActive) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {committedRatingActive && (
-                  <Badge
-                    variant="outline"
-                    className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
-                    render={
-                      <button
-                        type="button"
-                        aria-label={`Remove ${minRating} to ${maxRating} rating filter`}
-                        onClick={resetRating}
-                      />
-                    }
-                  >
-                    <span className="tabular-nums">
-                      {minRating}–{maxRating}
-                    </span>
-                    <X
-                      data-icon="inline-end"
-                      className="text-muted-foreground"
-                    />
-                  </Badge>
-                )}
-
-                {tags.map((tag) => (
-                  <Badge
-                    key={tag}
-                    variant="outline"
-                    className="h-7 cursor-pointer gap-1.5 border-border bg-background pr-1.5 pl-2.5 text-xs"
-                    render={
-                      <button
-                        type="button"
-                        aria-label={`Remove ${tag} tag filter`}
-                        onClick={() => toggleTag(tag)}
-                      />
-                    }
-                  >
-                    {tag}
-                    <X
-                      data-icon="inline-end"
-                      className="text-muted-foreground"
-                    />
-                  </Badge>
-                ))}
-
-                {tags.length > 1 && (
-                  <Button variant="ghost" size="xs" onClick={clearTags}>
-                    Clear tags
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {isPending && <span>Updating…</span>}
-            {(activeFilterCount > 0 || sort !== DEFAULT_PROBLEM_SORT) && (
-              <Button variant="ghost" size="xs" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 xl:shrink-0 xl:grid-cols-[13rem_9rem_8rem]">
+        <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-[13rem_8rem_8.5rem]">
           <div className="col-span-2 md:col-span-1">
             <div className="md:hidden">
               <Dialog open={sortDialogOpen} onOpenChange={setSortDialogOpen}>
@@ -557,7 +447,7 @@ export function ProblemFilters({
                 <DialogTrigger
                   render={
                     <Button
-                      variant={committedRatingActive ? "secondary" : "outline"}
+                      variant="outline"
                       size="lg"
                       className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
@@ -589,7 +479,7 @@ export function ProblemFilters({
                 <PopoverTrigger
                   render={
                     <Button
-                      variant={committedRatingActive ? "secondary" : "outline"}
+                      variant="outline"
                       size="lg"
                       className="h-10 w-full min-w-0 justify-between gap-2 px-3"
                     />
@@ -664,8 +554,66 @@ export function ProblemFilters({
         </div>
       </div>
 
-      {tags.length === 0 && availableTags.length === 0 && (
-        <div className="text-xs text-muted-foreground">No tags yet</div>
+      {(committedRatingActive ||
+        tags.length > 0 ||
+        sort !== DEFAULT_PROBLEM_SORT) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          {(tags.length > 0 || committedRatingActive) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {committedRatingActive && (
+                <Badge
+                  variant="outline"
+                  className="h-7 cursor-pointer gap-1.5 pr-1.5 pl-2.5"
+                  render={
+                    <button
+                      type="button"
+                      aria-label={`Remove ${minRating} to ${maxRating} rating filter`}
+                      onClick={resetRating}
+                    />
+                  }
+                >
+                  <span className="tabular-nums">
+                    {minRating}–{maxRating}
+                  </span>
+                  <X data-icon="inline-end" className="text-muted-foreground" />
+                </Badge>
+              )}
+
+              {tags.map((tag) => (
+                <Badge
+                  key={tag}
+                  variant="outline"
+                  className="h-7 cursor-pointer gap-1.5 pr-1.5 pl-2.5"
+                  render={
+                    <button
+                      type="button"
+                      aria-label={`Remove ${tag} tag filter`}
+                      onClick={() => toggleTag(tag)}
+                    />
+                  }
+                >
+                  {tag}
+                  <X data-icon="inline-end" className="text-muted-foreground" />
+                </Badge>
+              ))}
+
+              {tags.length > 1 && (
+                <Button variant="ghost" size="xs" onClick={clearTags}>
+                  Clear tags
+                </Button>
+              )}
+            </div>
+          )}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            onClick={clearFilters}
+          >
+            Reset all
+          </Button>
+        </div>
       )}
     </div>
   );

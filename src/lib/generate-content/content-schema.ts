@@ -193,7 +193,7 @@ export const problemOutputSchema: OutputSchema = {
         anyOf: [
           {
             type: "array",
-            minItems: 5,
+            minItems: 3,
             maxItems: 10,
             description:
               "5 to 10 progressive hints, each building on the last. The count matches how many distinct ideas the solution needs.",

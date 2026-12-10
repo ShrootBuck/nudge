@@ -1,23 +1,11 @@
 "use client";
 
-import { Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { CatalogSearchInput } from "@/components/catalog-search-input";
 import { MAX_CONTEST_SEARCH_LENGTH } from "@/lib/contest-search";
 
-export function ContestSearch({
-  query,
-  resultLabel,
-}: {
-  query: string;
-  resultLabel: string;
-}) {
+export function ContestSearch({ query }: { query: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -47,47 +35,21 @@ export function ContestSearch({
     timeoutRef.current = setTimeout(() => navigate(term), 300);
   }
 
-  function clear() {
+  function submit(term: string) {
     clearTimeout(timeoutRef.current);
-    setValue("");
-    navigate("");
+    setValue(term);
+    navigate(term);
   }
 
   return (
-    <div aria-busy={isPending}>
-      <InputGroup className="h-10 rounded-lg border-border bg-background">
-        <label htmlFor="contest-search" className="sr-only">
-          Search contests by name, ID, or Codeforces URL
-        </label>
-        <InputGroupInput
-          id="contest-search"
-          placeholder="Contest name, ID, or Codeforces URL"
-          maxLength={MAX_CONTEST_SEARCH_LENGTH}
-          value={value}
-          onChange={(e) => handleChange(e.target.value)}
-          className="text-base placeholder:text-muted-foreground md:text-sm"
-        />
-        <InputGroupAddon align="inline-start" aria-hidden="true">
-          <Search />
-        </InputGroupAddon>
-        {value && (
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              size="icon-xs"
-              aria-label="Clear search"
-              onClick={clear}
-            >
-              <X />
-            </InputGroupButton>
-          </InputGroupAddon>
-        )}
-      </InputGroup>
-      <p
-        aria-live="polite"
-        className="mt-2 text-xs text-muted-foreground tabular-nums"
-      >
-        {resultLabel}
-      </p>
-    </div>
+    <CatalogSearchInput
+      label="Search contests by name, ID, or Codeforces URL"
+      placeholder="Name, ID, or Codeforces URL"
+      maxLength={MAX_CONTEST_SEARCH_LENGTH}
+      value={value}
+      isPending={isPending}
+      onChange={handleChange}
+      onSearch={submit}
+    />
   );
 }

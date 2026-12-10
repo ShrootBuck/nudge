@@ -6,7 +6,7 @@ import {
 import Link from "next/link";
 import type * as React from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
@@ -39,31 +39,46 @@ function PaginationItem({ ...props }: React.ComponentProps<"li">) {
 
 type PaginationLinkProps = {
   isActive?: boolean;
+  href?: React.ComponentProps<typeof Link>["href"];
 } & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<typeof Link>;
+  Omit<React.ComponentProps<typeof Link>, "href">;
 
 function PaginationLink({
   className,
+  href,
   isActive,
+  children,
   size = "icon",
   ...props
 }: PaginationLinkProps) {
+  if (href === undefined) {
+    return (
+      <Button
+        variant="ghost"
+        size={size}
+        className={className}
+        aria-label={props["aria-label"]}
+        disabled
+      >
+        {children}
+      </Button>
+    );
+  }
+
   return (
-    <Button
-      variant={isActive ? "outline" : "ghost"}
-      size={size}
-      className={cn(className)}
-      nativeButton={false}
-      render={
-        // Next's Link keeps page changes client-side.
-        <Link
-          aria-current={isActive ? "page" : undefined}
-          data-slot="pagination-link"
-          data-active={isActive}
-          {...props}
-        />
-      }
-    />
+    <Link
+      href={href}
+      aria-current={isActive ? "page" : undefined}
+      data-slot="pagination-link"
+      data-active={isActive}
+      className={cn(
+        buttonVariants({ variant: isActive ? "outline" : "ghost", size }),
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -76,7 +91,7 @@ function PaginationPrevious({
     <PaginationLink
       aria-label="Go to previous page"
       size="default"
-      className={cn("pl-1.5!", className)}
+      className={cn("w-8 px-0 sm:w-auto sm:px-2.5", className)}
       {...props}
     >
       <ChevronLeftIcon data-icon="inline-start" />
@@ -94,7 +109,7 @@ function PaginationNext({
     <PaginationLink
       aria-label="Go to next page"
       size="default"
-      className={cn("pr-1.5!", className)}
+      className={cn("w-8 px-0 sm:w-auto sm:px-2.5", className)}
       {...props}
     >
       <span className="hidden sm:block">{text}</span>
