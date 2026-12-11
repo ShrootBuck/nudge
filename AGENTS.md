@@ -14,10 +14,22 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Database changes and deployment
 
-- Production is managed at [Coolify](https://coolify.zaydkrunz.com). Pushes to `main` deploy the Dockerfile automatically.
-- Every change to `prisma/schema.prisma` must include a reviewed SQL migration under `prisma/migrations/`. Against a local/disposable development database, run `bun run db:migrate --name <description> --create-only`, review the SQL, then `bun run db:migrate` and `bunx --bun prisma generate`. Commit the schema and migration together. Use `bun run db:deploy` to initialize a fresh development database from existing migrations.
-- Prisma CLI commands use `DIRECT_URL` when nonempty, otherwise `DATABASE_URL`. Check both before running a database command; a local production tunnel is still production. Never run `db push`, `migrate dev`, `migrate reset`, or data-loss flags against production.
-- The Docker startup command runs `scripts/start-production.sh`: `bun run db:deploy` (`prisma migrate deploy`) must succeed before Next starts. Migrations run with runtime database credentials on the private Docker network, never during image builds. Preserve this startup command; no separate Coolify migration hook or manual database step is needed for normal deploys.
-- `prisma/migrations/0_init` is the baseline for the existing schema, including `preparedContent`. Nudge production was verified and baselined on 2026-10-31. Other existing databases must be verified to match and marked with `prisma migrate resolve --applied 0_init` exactly once; never execute the baseline SQL against populated tables or automatically mark migrations applied at startup. New databases apply it normally.
-- Never edit or delete an applied migration. Add a new migration instead. Make changes compatible with the old and new app versions running during a rolling deploy: add first, migrate data separately if needed, and remove obsolete fields in a later release. A failed migration stops the new container; investigate the failure and any partial SQL changes before resolving it or retrying. Application rollback does not undo database migrations.
-- Keep legacy problem preparation lazy: visitors populate missing `preparedContent` on read. Do not add a bulk backfill or AI regeneration to deployment.
+[Coolify](https://coolify.zaydkrunz.com) is the source of truth for Nudge's production settings, secrets, storage, scheduled jobs, health checks and deployment history. Check the live application before deploying. Keep configuration values out of Markdown. The [Dockerfile](Dockerfile) and [startup script](scripts/start-production.sh) define how the app starts.
+
+### Prepare a migration
+
+- Check both `DIRECT_URL` and `DATABASE_URL` before any database command. Prisma prefers a nonempty `DIRECT_URL`. A localhost tunnel can point to production. Never run `db push`, `migrate dev`, `migrate reset` or data-loss flags against production.
+- Use a disposable local database. Initialize an empty database with `bun run db:deploy`. For every change to `prisma/schema.prisma`, run `bun run db:migrate --name <description> --create-only`, review the SQL, then run `bun run db:migrate` and `bunx --bun prisma generate`. Commit the schema and migration together. Never change or delete applied migrations.
+- Production already has the `0_init` baseline. Never execute its SQL against a populated database. For an existing unbaselined database, verify schema parity before marking it applied once with `prisma migrate resolve --applied 0_init`. Never automate that step at startup.
+
+### Roll out safely
+
+The startup script applies **all pending migrations** before Next.js starts. Preserve this behavior. Run migrations only at runtime with private database access. Do not add build-time migrations, a second migration hook, bulk content preparation or AI regeneration. Keep missing `preparedContent` lazy on read.
+
+Compatible changes can ship in one release. For a drop, rename, type change or constraint that could break a running version, use separate deployments. Never rely on Coolify building every commit in a push or on queued builds running in order.
+
+1. **Deploy compatibility first.** Check the live commit and the remote branch. Test the upgrade on a disposable database. Push only through the commit that supports the transition. Add new structures first, stop all reads and writes to obsolete ones, and check generated Prisma queries, workers and scheduled jobs. Keep destructive SQL out of this release.
+2. **Wait for the rollout to finish.** Verify the exact commit and successful migration in Coolify, check public health and affected routes, and confirm all older containers have stopped. Complete and verify any required data migration separately. Stop here if any check fails or an old consumer still needs the schema.
+3. **Deploy cleanup separately.** Recheck the remote branch, then push the release that removes obsolete structures. Verify the deployed commit, migration status, health, affected flows and retained data again. Never push both stages together or back-to-back without verification.
+
+If a migration fails, inspect the failure and any partial SQL effects before resolving or retrying. App rollback leaves the database unchanged. Roll back only to a release compatible with the current schema.

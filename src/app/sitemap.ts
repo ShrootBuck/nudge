@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   const url = (path: string) => new URL(path, SITE_URL).href;
   return [
-    ...["/", "/contests", "/about", "/contact", "/request"].map((path) => ({
+    ...["/", "/contests", "/about", "/contact"].map((path) => ({
       url: url(path),
     })),
     ...contests.map((contest) => ({ url: url(`/contest/${contest.id}`) })),

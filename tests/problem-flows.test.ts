@@ -8,10 +8,6 @@ for (const [fixture, description] of [
     "social images return complete PNGs and preserve freshness and missing-problem handling",
   ],
   [
-    "request-problem",
-    "requests preserve numeric IDs and respect availability, review, and retry states",
-  ],
-  [
     "sync-problems",
     "sync bounds database concurrency and invalidates committed writes after partial failure",
   ],

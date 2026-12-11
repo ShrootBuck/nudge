@@ -10,7 +10,7 @@ url.searchParams.delete("schema");
 const sql = new SQL(url.toString());
 try {
   // Stand in for Next, checking that application tables exist before serving.
-  await sql.unsafe(`SELECT id FROM "${schema}"."SiteState" LIMIT 1`);
+  await sql.unsafe(`SELECT id FROM "${schema}"."Contest" LIMIT 1`);
   console.log("APP_STARTED");
 } finally {
   await sql.close();

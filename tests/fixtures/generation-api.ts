@@ -23,6 +23,12 @@ mock.module("../../src/lib/cache-revalidate", () => ({
   safeRevalidateTags: invalidate,
 }));
 mock.module("../../src/lib/discord-log", () => ({ discordLog: notify }));
+mock.module("../../src/lib/discord", () => ({ sendAdminLog: async () => {} }));
+mock.module("next/cache", () => ({ updateTag: () => {} }));
+process.env.VERIFY_PASSWORD = "test-admin";
+const { regenerateProblemContent } = await import(
+  "../../src/app/problem/[contestId]/[index]/actions"
+);
 const { GET, POST } = await import("../../src/app/api/generation/route");
 const { prisma } = await import("../../src/lib/prisma");
 const { getPreparedProblemContent } = await import(
@@ -99,15 +105,13 @@ const createProblem = (contestId: number) =>
       index: "A",
       name: `Test ${contestId}`,
       tags: [],
-      requestedCount: 100,
     },
   });
 
 try {
   await prisma.problem.deleteMany();
   await prisma.aiGenerationUsage.deleteMany();
-  await prisma.siteState.deleteMany();
-  // Exercise all four tiers through the HTTP preview and claim endpoints.
+  // Preview, claim and replay must agree on the ordering and reason.
   const published = {
     editorial: { create: { content: "Editorial" } },
     solution: { create: { content: "Solution" } },
@@ -129,27 +133,19 @@ try {
     ...published,
     reports: { create: { reason: "Check this" } },
   });
-  const backfill = await seed(99005);
+  const backfill = await seed(99005, {
+    generationQueuedAt: new Date("2000-01-01"),
+  });
+  const laterIndex = await seed(99006, { index: "B" });
   const newerContest = await seed(99006);
-  const marked = await seed(99003, { ...published, requestedCount: 1 });
+  await seed(99007, { generationAttempts: 3, runState: "FAILED" });
+  await seed(99008, { reviewStatus: "UNSOLVABLE" });
+  const marked = await seed(99003, { ...published, runState: "SUCCEEDED" });
+  assert.ok((await regenerateProblemContent(marked.id, "test-admin")).success);
   const markedLater = await seed(99004, {
     ...published,
-    requestedCount: 20,
     generationQueuedAt: new Date("2099-01-01"),
   });
-  const olderRequest = await seed(99001, { requestedCount: 1 });
-  const newerRequest = await seed(99002, {
-    requestedCount: 99,
-    generationQueuedAt: new Date("2099-01-01"),
-  });
-  const repeated = await prisma.problem.update({
-    where: { id: olderRequest.id },
-    data: { requestedCount: { increment: 1 } },
-  });
-  assert.deepEqual(
-    repeated.generationQueuedAt,
-    olderRequest.generationQueuedAt,
-  );
   const repair = await seed(99000, {
     ...published,
     runState: "SUCCEEDED",
@@ -159,17 +155,23 @@ try {
     where: { id: repair.id },
     data: { reviewStatus: "INCORRECT" },
   });
-  for (const row of [
-    repair,
-    olderRequest,
-    newerRequest,
-    marked,
-    markedLater,
-    newerContest,
-    backfill,
-  ]) {
-    assert.equal((await previewNextGeneration())?.problem.id, row.id);
-    assert.equal((await claimNextGeneration())?.problem.id, row.id);
+  for (const [row, reason] of [
+    [repair, "repair"],
+    [newerContest, "backfill"],
+    [laterIndex, "backfill"],
+    [backfill, "backfill"],
+    [marked, "regeneration"],
+    [markedLater, "regeneration"],
+  ] as const) {
+    const preview = await previewNextGeneration();
+    assert.equal(preview?.problem.id, row.id);
+    assert.equal(preview?.selectionReason, reason);
+    const claim = await claimNextGeneration();
+    assert.ok(claim);
+    assert.equal(claim.problem.id, row.id);
+    assert.equal(claim.selectionReason, reason);
+    const replay = await post({ action: "claim", claimId: claim.claimId });
+    assert.deepEqual(await replay.json(), claim);
   }
   assert.equal(await previewNextGeneration(), null);
   assert.equal(
@@ -179,6 +181,10 @@ try {
   );
   await prisma.problem.deleteMany();
   const initial = await createProblem(90001);
+  await prisma.problem.update({
+    where: { id: initial.id },
+    data: { generationQueuedAt: new Date() },
+  });
   assert.equal((await fetch(endpoint)).status, 401);
   assert.equal(
     (await fetch(endpoint, { method: "POST", body: "{}" })).status,
@@ -245,7 +251,7 @@ try {
 
   // Force a failure late in the transaction, after the content and usage writes.
   await prisma.$executeRawUnsafe(
-    `ALTER TABLE "SiteState" ADD CONSTRAINT "test_reject_model" CHECK ("currentModel" <> 'reject-test')`,
+    `ALTER TABLE "Problem" ADD CONSTRAINT "test_reject_model" CHECK ("generatedByDisplayName" <> 'reject-test')`,
   );
   const originalError = console.error;
   console.error = () => {};
@@ -275,7 +281,7 @@ try {
     "RUNNING",
   );
   await prisma.$executeRawUnsafe(
-    `ALTER TABLE "SiteState" DROP CONSTRAINT "test_reject_model"`,
+    `ALTER TABLE "Problem" DROP CONSTRAINT "test_reject_model"`,
   );
 
   dropNextReply = true;
@@ -299,11 +305,14 @@ try {
   );
   assert.equal(await prisma.solution.count(), 1);
   assert.equal(await prisma.aiGenerationUsage.count(), 1);
-  assert.equal(
-    (await prisma.siteState.findUniqueOrThrow({ where: { id: "global" } }))
-      .currentModel,
-    "Test model",
-  );
+  const usage = await prisma.aiGenerationUsage.findUniqueOrThrow({
+    where: { responseId: submission.response.responseId },
+  });
+  assert.equal(usage.problemId, initial.id);
+  assert.equal(usage.providerName, "test");
+  assert.equal(usage.model, "test/model");
+  assert.equal(usage.totalTokens, 321);
+  assert.ok(usage.createdAt instanceof Date);
   assert.equal(notify.mock.calls.length, 1);
   const saved = await prisma.problem.findUniqueOrThrow({
     where: { id: initial.id },
@@ -313,6 +322,8 @@ try {
     `https://nudge.example/api/transcripts/${submission.transcriptKey}`,
   );
   assert.equal(saved.generationQueuedAt, null);
+  assert.equal(saved.generatedByDisplayName, "Test model");
+  assert.equal(saved.generatedByModel, "test/model");
   assert.equal(saved.generationTotalTokens, 321);
   assert.ok(readPreparedContent(saved.preparedContent, content));
 

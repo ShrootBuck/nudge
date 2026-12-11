@@ -29,6 +29,8 @@ enum ReportResolution {
 model SiteState {
   id           String @id
   currentModel String
+
+  @@ignore
 }
 
 /// Codeforces contest metadata, synced daily. Problems refer to it by
@@ -55,7 +57,9 @@ model Problem {
   runState            RunState     @default(IDLE)
   generationAttempts  Int          @default(0)
   reviewStatus        ReviewStatus @default(UNREVIEWED)
-  requestedCount      Int          @default(0)
+  // Ignore the old counter while earlier containers drain.
+  requestedCount      Int          @default(0) @ignore
+  /// Admin regeneration time for published content. Cleared on success.
   generationQueuedAt  DateTime?
   generationStartedAt DateTime?
   generationClaimId   String?      @unique
@@ -86,7 +90,6 @@ model Problem {
   @@unique([contestId, index])
   @@index([runState, generationAttempts])
   @@index([runState, generationStartedAt])
-  @@index([requestedCount, updatedAt])
 }
 
 model AiGenerationUsage {
@@ -96,12 +99,11 @@ model AiGenerationUsage {
   model        String?
   responseId   String   @unique
   totalTokens  Int?
-  grantDate    String
+  grantDate    String?  @ignore
   createdAt    DateTime @default(now())
 
   problem Problem? @relation(fields: [problemId], references: [id], onDelete: SetNull)
 
-  @@index([grantDate, providerName])
   @@index([problemId, createdAt])
 }
 

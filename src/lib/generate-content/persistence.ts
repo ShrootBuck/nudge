@@ -78,10 +78,4 @@ export async function saveProblemContent(
       index: true,
     },
   });
-
-  await tx.siteState.upsert({
-    where: { id: "global" },
-    create: { id: "global", currentModel: generation.displayName },
-    update: { currentModel: generation.displayName },
-  });
 }

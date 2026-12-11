@@ -1,5 +1,5 @@
 import { revalidateTag } from "next/cache";
-import { CONTEST_LIST_TAG, CURRENT_MODEL_TAG } from "./cache-tags";
+import { CONTEST_LIST_TAG, PROBLEM_LIST_TAG } from "./cache-tags";
 import { MAX_CONTEST_ID, parseProblemRouteParams } from "./codeforces-problem";
 import { getOptionalEnv } from "./env";
 import { fetchWithTimeout, readResponseTextWithLimit } from "./http";
@@ -40,12 +40,7 @@ function isMissingStaticGenerationStore(error: unknown) {
 }
 
 export function isSupportedCacheTag(tag: unknown): tag is string {
-  if (
-    tag === "problem-list" ||
-    tag === CONTEST_LIST_TAG ||
-    tag === CURRENT_MODEL_TAG
-  )
-    return true;
+  if (tag === PROBLEM_LIST_TAG || tag === CONTEST_LIST_TAG) return true;
   if (typeof tag !== "string") return false;
   const contest = tag.match(/^contest:([1-9]\d{0,9})$/);
   if (contest) return Number(contest[1]) <= MAX_CONTEST_ID;

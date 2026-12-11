@@ -119,6 +119,7 @@ export async function regenerateProblemContent(
       name: true,
       runState: true,
       reviewStatus: true,
+      generationQueuedAt: true,
     },
   });
 
@@ -138,7 +139,7 @@ export async function regenerateProblemContent(
     data: problemUpdateData({
       ...pipelineStateData("IDLE"),
       generationAttempts: 0,
-      requestedCount: { increment: 1 },
+      generationQueuedAt: problem.generationQueuedAt ?? new Date(),
       generationStartedAt: null,
       generationClaimId: null,
       lastGenerationError: null,

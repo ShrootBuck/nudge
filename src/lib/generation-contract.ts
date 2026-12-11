@@ -57,7 +57,7 @@ export const generationResultSchema = z.discriminatedUnion("processed", [
 export type GenerationResult = z.infer<typeof generationResultSchema>;
 
 export const generationSelectionSchema = z.object({
-  selectionReason: z.enum(["requested", "backfill"]),
+  selectionReason: z.enum(["repair", "backfill", "regeneration"]),
   problem: z.object({
     id: z.string(),
     contestId: z.number().int(),
@@ -65,7 +65,6 @@ export const generationSelectionSchema = z.object({
     name: z.string(),
     rating: z.number().int().nullable(),
     tags: z.array(z.string()),
-    requestedCount: z.number().int(),
     generationAttempts: z.number().int(),
     runState: z.enum(["IDLE", "RUNNING", "SUCCEEDED", "FAILED"]),
     generationTranscriptUrl: z.string().nullable(),

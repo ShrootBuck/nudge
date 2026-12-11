@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { pipelineStateData, problemUpdateData } from "./problem-pipeline-db";
 
-export const AUTOMATIC_GENERATION_MAX_ATTEMPTS = 3;
+const AUTOMATIC_GENERATION_MAX_ATTEMPTS = 3;
 export const STALE_RUNNING_GENERATION_AGE_MS = 24 * 60 * 60 * 1000;
 const CLAIM_TRANSACTION_MAX_WAIT_MS = 15_000;
 const CLAIM_TRANSACTION_TIMEOUT_MS = 15_000;
@@ -14,7 +14,6 @@ export const automaticGenerationProblemSelect = {
   name: true,
   rating: true,
   tags: true,
-  requestedCount: true,
   generationAttempts: true,
   runState: true,
   generationTranscriptUrl: true,
@@ -26,7 +25,7 @@ export type AutomaticGenerationProblem = Prisma.ProblemGetPayload<{
 
 export type AutomaticGenerationSelection = {
   problem: AutomaticGenerationProblem;
-  selectionReason: "requested" | "backfill";
+  selectionReason: "repair" | "backfill" | "regeneration";
 };
 
 const staleRunningGenerationSelect = {
@@ -36,7 +35,6 @@ const staleRunningGenerationSelect = {
   name: true,
   generationAttempts: true,
   generationStartedAt: true,
-  requestedCount: true,
 } as const;
 
 export type StaleRunningGenerationReset = Prisma.ProblemGetPayload<{
@@ -52,35 +50,26 @@ const runnable = {
   generationAttempts: { lt: AUTOMATIC_GENERATION_MAX_ATTEMPTS },
 } satisfies Prisma.ProblemWhereInput;
 
-export function publicRequestProblemWhere(): Prisma.ProblemWhereInput {
-  return {
-    ...runnable,
-    editorial: null,
-    solution: null,
-    reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] },
-  };
-}
-
 const published = { editorial: { isNot: null }, solution: { isNot: null } };
 const fifo = [
   { generationQueuedAt: "asc" },
   { updatedAt: "asc" },
   { id: "asc" },
 ] satisfies Prisma.ProblemOrderByWithRelationInput[];
-// Keep the existing requested/backfill wire format for already-running workers.
 const priorities = [
   {
     where: { ...published, reviewStatus: "INCORRECT" },
     orderBy: fifo,
-    selectionReason: "requested",
+    selectionReason: "repair",
   },
   {
     where: {
-      ...publicRequestProblemWhere(),
-      generationQueuedAt: { not: null },
+      editorial: null,
+      solution: null,
+      reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] },
     },
-    orderBy: fifo,
-    selectionReason: "requested",
+    orderBy: [{ contestId: "desc" }, { index: "asc" }],
+    selectionReason: "backfill",
   },
   {
     where: {
@@ -89,12 +78,7 @@ const priorities = [
       reviewStatus: { not: "UNSOLVABLE" },
     },
     orderBy: fifo,
-    selectionReason: "requested",
-  },
-  {
-    where: publicRequestProblemWhere(),
-    orderBy: [{ contestId: "desc" }, { index: "asc" }],
-    selectionReason: "backfill",
+    selectionReason: "regeneration",
   },
 ] satisfies Array<{
   where: Prisma.ProblemWhereInput;
@@ -172,21 +156,21 @@ export async function selectAndClaimNextAutomaticGenerationProblem(
           where: { generationClaimId: claimId },
           select: {
             ...automaticGenerationProblemSelect,
-            generationQueuedAt: true,
+            editorial: { select: { id: true } },
             reviewStatus: true,
           },
         });
         if (existing) {
+          const { editorial, reviewStatus, ...problem } = existing;
+          const selectionReason: AutomaticGenerationSelection["selectionReason"] =
+            reviewStatus === "INCORRECT"
+              ? "repair"
+              : editorial
+                ? "regeneration"
+                : "backfill";
           return {
             status: "claimed" as const,
-            selection: {
-              problem: existing,
-              selectionReason:
-                existing.generationQueuedAt !== null ||
-                existing.reviewStatus === "INCORRECT"
-                  ? ("requested" as const)
-                  : ("backfill" as const),
-            },
+            selection: { problem, selectionReason },
           };
         }
         const selection = await selectNextAutomaticGenerationProblem(tx);

@@ -74,7 +74,7 @@ function candidateSummary(
 ) {
   const { problem, selectionReason } = selection;
   return `${bold(toProblemLabel(problem))} — ${problem.name} ${dim(
-    `(${selectionReason}, ${problem.requestedCount} requests, ${problem.generationAttempts} attempts)`,
+    `(${selectionReason}, ${problem.generationAttempts} attempts)`,
   )}`;
 }
 

@@ -1,12 +1,7 @@
 import type { Problem } from "@prisma/client";
 import { recordGenerationUsage } from "./ai/usage";
 import { safeRevalidateTags } from "./cache-revalidate";
-import {
-  CURRENT_MODEL_TAG,
-  contestTag,
-  PROBLEM_LIST_TAG,
-  problemTag,
-} from "./cache-tags";
+import { contestTag, PROBLEM_LIST_TAG, problemTag } from "./cache-tags";
 import { formatProblemId } from "./codeforces-problem";
 import { discordLog } from "./discord-log";
 import { SITE_URL } from "./env";
@@ -173,7 +168,6 @@ export async function finishGeneration(
   await safeRevalidateTags(
     [
       PROBLEM_LIST_TAG,
-      CURRENT_MODEL_TAG,
       problemTag(problem.contestId, problem.index),
       contestTag(problem.contestId),
     ],

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { searchContests, searchProblems } from "@/app/actions";
@@ -143,18 +142,7 @@ export function CommandMenu({
           <CommandEmpty aria-live="polite">
             {status === "idle" && "Start typing to search"}
             {status === "loading" && "Searching…"}
-            {status === "success" && (
-              <div className="flex flex-col items-center gap-2">
-                <span>No problems or contests found</span>
-                <Link
-                  href="/request"
-                  onClick={() => setOpen(false)}
-                  className="underline underline-offset-4"
-                >
-                  Request a problem
-                </Link>
-              </div>
-            )}
+            {status === "success" && "No problems or contests found"}
             {status === "error" && "Search failed. Try again"}
           </CommandEmpty>
           {contestsFirst && contestGroup}

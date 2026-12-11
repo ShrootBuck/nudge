@@ -51,7 +51,6 @@ const problem: AutomaticGenerationProblem = {
   name: "Order Statistics",
   rating: null,
   tags: [],
-  requestedCount: 0,
   generationAttempts: 1,
   runState: "RUNNING",
   generationTranscriptUrl: null,

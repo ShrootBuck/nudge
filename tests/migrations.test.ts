@@ -84,7 +84,7 @@ test.skipIf(!process.env.TEST_MIGRATION_DATABASE_URL)(
       ]);
       expect(parity.code, parity.stdout + parity.stderr).toBe(0);
       await sql.unsafe(
-        `INSERT INTO "${schema}"."SiteState" (id, "currentModel") VALUES ('existing', 'keep this')`,
+        `INSERT INTO "${schema}"."Contest" (id, name, "updatedAt") VALUES (1, 'keep this', NOW())`,
       );
 
       const repeated = await start();
@@ -99,18 +99,16 @@ test.skipIf(!process.env.TEST_MIGRATION_DATABASE_URL)(
       };
       await addMigration(
         "99990101000000_test_add_column",
-        'ALTER TABLE "SiteState" ADD COLUMN "migrationProbe" TEXT;',
+        'ALTER TABLE "Contest" ADD COLUMN "migrationProbe" TEXT;',
       );
       const upgraded = await start();
       expect(upgraded.code, upgraded.stderr).toBe(0);
       expect(upgraded.stdout).toContain("APP_STARTED");
       expect([
-        ...(await sql.unsafe<
-          { currentModel: string; migrationProbe: string | null }[]
-        >(
-          `SELECT "currentModel", "migrationProbe" FROM "${schema}"."SiteState" WHERE id = 'existing'`,
+        ...(await sql.unsafe<{ name: string; migrationProbe: string | null }[]>(
+          `SELECT name, "migrationProbe" FROM "${schema}"."Contest" WHERE id = 1`,
         )),
-      ]).toEqual([{ currentModel: "keep this", migrationProbe: null }]);
+      ]).toEqual([{ name: "keep this", migrationProbe: null }]);
 
       await addMigration("99990102000000_test_failure", "SELECT 1 / 0;");
       const failed = await start();
