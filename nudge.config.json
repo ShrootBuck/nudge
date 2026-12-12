@@ -1,8 +1,8 @@
 {
-  "model": "openai/gpt-6.2-astra",
+  "model": "openai/gpt-6.3-astra",
   "variant": "max",
   "display": {
-    "model": "GPT-6.2 Astra",
+    "model": "GPT-6.3 Astra",
     "reasoning": "max"
   }
 }
