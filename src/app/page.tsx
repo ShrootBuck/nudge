@@ -314,6 +314,7 @@ async function Catalog({ searchParams }: CatalogPageProps) {
           <CardContent>
             <ProblemFilters
               query={query}
+              resultCount={totalCount}
               tags={tags}
               minRating={minRating}
               maxRating={maxRating}

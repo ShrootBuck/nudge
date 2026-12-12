@@ -29,6 +29,7 @@ import {
   ReportSection,
   ReviewSection,
 } from "./problem-actions-panel";
+import { ProblemAnalytics, useProblemTracking } from "./problem-analytics";
 import { CollapsibleSection, ProblemHints } from "./problem-cards";
 import { ProblemMarkdown } from "./problem-markdown";
 import {
@@ -38,14 +39,22 @@ import {
   solutionSectionDescription,
 } from "./problem-view-types";
 
-export function ProblemContentBody({
-  problem,
-  related,
-}: {
+type ProblemContentProps = {
   problem: ProblemView;
   /** Links to other problems from this contest and nearby contests. */
   related?: ReactNode;
-}) {
+};
+
+export function ProblemContentBody(props: ProblemContentProps) {
+  return (
+    <ProblemAnalytics problem={props.problem}>
+      <ProblemBody {...props} />
+    </ProblemAnalytics>
+  );
+}
+
+function ProblemBody({ problem, related }: ProblemContentProps) {
+  const analytics = useProblemTracking();
   const problemId = formatProblemId(problem.contestId, problem.index);
   const cfUrl = cfProblemUrl(problem.contestId, problem.index);
   const hasContent = problem.editorial !== null && problem.solution !== null;
@@ -122,7 +131,14 @@ export function ProblemContentBody({
                     key={tag}
                     variant="outline"
                     className="h-7 px-2.5 text-muted-foreground"
-                    render={<Link href={`/?tag=${encodeURIComponent(tag)}`} />}
+                    render={
+                      <Link
+                        href={`/?tag=${encodeURIComponent(tag)}`}
+                        onClick={() =>
+                          analytics.record("problem_tag_clicked", { tag })
+                        }
+                      />
+                    }
                   >
                     {tag}
                   </Badge>
@@ -137,7 +153,16 @@ export function ProblemContentBody({
               nativeButton={false}
               className="w-full"
               render={
-                <a href={cfUrl} target="_blank" rel="noopener noreferrer" />
+                <a
+                  href={cfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    analytics.record("codeforces_clicked", {
+                      placement: "header",
+                    })
+                  }
+                />
               }
             >
               Open on Codeforces
@@ -208,34 +233,39 @@ export function ProblemContentBody({
 
         {hasContent && (
           <div className="mt-12 flex flex-col gap-4">
-            {problem.hints.length > 0 && (
-              <ProblemHints
-                problemId={`${problem.contestId}${problem.index}`}
-                hints={problem.hints}
-              />
-            )}
+            {problem.hints.length > 0 && <ProblemHints hints={problem.hints} />}
 
             {problem.editorial && (
               <CollapsibleSection
                 id="editorial"
+                onOpenChange={(open) => {
+                  if (open) analytics.reveal("editorial");
+                }}
                 keepMounted
                 icon={BookOpenText}
                 title="Editorial"
                 description="The whole argument, complexity included"
               >
-                <ProblemMarkdown html={problem.editorial.html} />
+                <ProblemMarkdown
+                  section="editorial"
+                  html={problem.editorial.html}
+                />
               </CollapsibleSection>
             )}
 
             {problem.solution && (
               <CollapsibleSection
                 id="solution"
+                onOpenChange={(open) => {
+                  if (open) analytics.reveal("solution");
+                }}
                 keepMounted
                 icon={Code2}
                 title="Solution"
                 description={solutionSectionDescription(problem.reviewStatus)}
               >
                 <ProblemMarkdown
+                  section="solution"
                   html={problem.solution.html}
                   downloadName={`codeforces-${problem.contestId}-${problem.index}`}
                 />

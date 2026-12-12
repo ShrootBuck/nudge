@@ -42,6 +42,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
+import {
+  type CatalogAction,
+  useCatalogTracking,
+} from "@/components/use-catalog-tracking";
 import { MAX_PROBLEM_INPUT_LENGTH } from "@/lib/codeforces-problem";
 import {
   DEFAULT_PROBLEM_SORT,
@@ -53,6 +57,7 @@ import { MAX_RATING, MIN_RATING, RATING_STEP } from "./rating-constants";
 
 export function ProblemFilters({
   query,
+  resultCount,
   tags,
   minRating,
   maxRating,
@@ -61,6 +66,7 @@ export function ProblemFilters({
   maxTagFilters,
 }: {
   query: string;
+  resultCount: number;
   tags: string[];
   minRating: number;
   maxRating: number;
@@ -76,6 +82,12 @@ export function ProblemFilters({
   const tagsRef = useRef(tags);
   const [searchValue, setSearchValue] = useState(query);
   const [isPending, startTransition] = useTransition();
+  const trackUpdate = useCatalogTracking("catalog", isPending, resultCount, {
+    tags: tags.filter((tag) => availableTags.includes(tag)),
+    min_rating: minRating,
+    max_rating: maxRating,
+    sort,
+  });
 
   // Local slider state for smooth dragging; commits to URL on release.
   const [sliderValue, setSliderValue] = useState<[number, number]>([
@@ -127,7 +139,7 @@ export function ProblemFilters({
   }, []);
 
   const updateParams = useCallback(
-    (updates: Record<string, string | null>) => {
+    (action: CatalogAction, updates: Record<string, string | null>) => {
       const params = new URLSearchParams(paramsRef.current);
       for (const [key, value] of Object.entries(updates)) {
         if (value === null || value === "") {
@@ -140,31 +152,32 @@ export function ProblemFilters({
       // Drop legacy single-tag param if we're writing the new one.
       if ("tags" in updates) params.delete("tag");
       const qs = params.toString();
+      trackUpdate(qs, action);
       paramsRef.current = qs;
       startTransition(() => {
         router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
       });
     },
-    [pathname, router],
+    [pathname, router, trackUpdate],
   );
 
   function handleSearch(term: string) {
     setSearchValue(term);
     clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(() => {
-      updateParams({ q: term.trim() || null });
+      updateParams("search", { q: term.trim() || null });
     }, 300);
   }
 
   function submitSearch(term: string) {
     clearTimeout(searchTimeoutRef.current);
     setSearchValue(term);
-    updateParams({ q: term.trim() || null });
+    updateParams("search", { q: term.trim() || null });
   }
 
   function commitRating(next: readonly number[]) {
     const [nextMin, nextMax] = next;
-    updateParams({
+    updateParams("rating", {
       minRating: nextMin === MIN_RATING ? null : String(nextMin),
       maxRating: nextMax === MAX_RATING ? null : String(nextMax),
     });
@@ -179,18 +192,18 @@ export function ProblemFilters({
       ? currentTags.filter((t) => t !== tag)
       : [...currentTags, tag];
     tagsRef.current = next;
-    updateParams({ tags: next.length === 0 ? null : next.join(",") });
+    updateParams("tags", { tags: next.length === 0 ? null : next.join(",") });
   }
 
   function clearTags() {
     tagsRef.current = [];
-    updateParams({ tags: null });
+    updateParams("tags", { tags: null });
   }
 
   function updateSort(nextSort: ProblemSort) {
     setSortDialogOpen(false);
     setSortPopoverOpen(false);
-    updateParams({
+    updateParams("sort", {
       sort: nextSort === DEFAULT_PROBLEM_SORT ? null : nextSort,
     });
   }
@@ -206,7 +219,7 @@ export function ProblemFilters({
     setTagDialogOpen(false);
     setTagPopoverOpen(false);
     tagsRef.current = [];
-    updateParams({
+    updateParams("reset", {
       q: null,
       tags: null,
       minRating: null,
@@ -217,7 +230,7 @@ export function ProblemFilters({
 
   function resetRating() {
     setSliderValue([MIN_RATING, MAX_RATING]);
-    updateParams({ minRating: null, maxRating: null });
+    updateParams("rating", { minRating: null, maxRating: null });
   }
 
   const committedRatingActive =

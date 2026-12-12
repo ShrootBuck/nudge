@@ -14,6 +14,12 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import {
+  searchDetails,
+  searchKind,
+  track,
+  trackSelection,
+} from "@/lib/analytics";
+import {
   formatProblemId,
   MAX_PROBLEM_INPUT_LENGTH,
 } from "@/lib/codeforces-problem";
@@ -49,12 +55,13 @@ export function CommandMenu({
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
+        if (!open) track("search_opened", { trigger: "shortcut" });
         setOpen(true);
       }
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
-  }, [setOpen]);
+  }, [open, setOpen]);
 
   useEffect(() => {
     const normalizedQuery = query.trim();
@@ -69,18 +76,31 @@ export function CommandMenu({
 
     setStatus("loading");
     const delayDebounceFn = setTimeout(() => {
+      const started = performance.now();
       void Promise.all([
         searchProblems(normalizedQuery),
         searchContests(normalizedQuery),
       ])
         .then(([problemData, contestData]) => {
           if (requestSequence.current !== requestId) return;
+          track("search_completed", {
+            source: "command",
+            ...searchDetails(normalizedQuery),
+            result_count: problemData.length + contestData.length,
+            problem_count: problemData.length,
+            contest_count: contestData.length,
+            latency_ms: Math.round(performance.now() - started),
+          });
           setResults(problemData);
           setContests(contestData);
           setStatus("success");
         })
         .catch(() => {
           if (requestSequence.current !== requestId) return;
+          track("search_failed", {
+            source: "command",
+            query_kind: searchKind(normalizedQuery),
+          });
           setStatus("error");
         });
     }, 200);
@@ -92,6 +112,7 @@ export function CommandMenu({
   }, [query, open]);
 
   const go = (href: string) => {
+    trackSelection(href, "command", { query_kind: searchKind(query) });
     setOpen(false);
     setQuery("");
     router.push(href);

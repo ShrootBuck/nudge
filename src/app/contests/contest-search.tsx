@@ -3,14 +3,22 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CatalogSearchInput } from "@/components/catalog-search-input";
+import { useCatalogTracking } from "@/components/use-catalog-tracking";
 import { MAX_CONTEST_SEARCH_LENGTH } from "@/lib/contest-search";
 
-export function ContestSearch({ query }: { query: string }) {
+export function ContestSearch({
+  query,
+  resultCount,
+}: {
+  query: string;
+  resultCount: number;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [value, setValue] = useState(query);
   const [isPending, startTransition] = useTransition();
+  const trackUpdate = useCatalogTracking("contests", isPending, resultCount);
 
   useEffect(() => {
     setValue(query);
@@ -21,9 +29,11 @@ export function ContestSearch({ query }: { query: string }) {
   // A new search starts from the first page.
   function navigate(term: string) {
     const trimmed = term.trim();
-    const href = trimmed
-      ? `${pathname}?${new URLSearchParams({ q: trimmed })}`
-      : pathname;
+    const params = trimmed
+      ? new URLSearchParams({ q: trimmed }).toString()
+      : "";
+    trackUpdate(params, "search");
+    const href = params ? `${pathname}?${params}` : pathname;
     startTransition(() => {
       router.replace(href, { scroll: false });
     });

@@ -4,6 +4,8 @@ Stuck on a Codeforces problem? Reveal one hint at a time and keep solving. When 
 
 Nudge syncs the problem catalog from Codeforces. A local OpenCode worker generates hints, editorials, and solutions. The Next.js app stores them in PostgreSQL and serves them to readers.
 
+The [analytics guide](docs/analytics.md) explains how Nudge measures discovery, hint use, and return visits.
+
 ## Run locally
 
 You'll need Bun 1.4.5 and an empty local PostgreSQL database. Copy [.env.example](.env.example) to `.env` and set `DATABASE_URL` to your local connection string. Leave `DIRECT_URL` empty unless you need a separate local migration connection. Prisma uses it first when set.

@@ -1,10 +1,12 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { contestTag, PROBLEM_LIST_TAG, problemTag } from "@/lib/cache-tags";
 import { formatProblemId } from "@/lib/codeforces-problem";
 import { sendAdminLog } from "@/lib/discord";
 import { SITE_URL, verifyAdminPassword } from "@/lib/env";
+import { captureReport } from "@/lib/posthog-server";
 import { prisma } from "@/lib/prisma";
 import {
   pipelineStateData,
@@ -165,7 +167,11 @@ export async function regenerateProblemContent(
   return { success: true } as const;
 }
 
-export async function reportProblem(problemId: string, reason: string) {
+export async function reportProblem(
+  problemId: string,
+  reason: string,
+  analytics = false,
+) {
   if (typeof problemId !== "string" || typeof reason !== "string") {
     return { success: false, error: "Invalid report" } as const;
   }
@@ -183,8 +189,10 @@ export async function reportProblem(problemId: string, reason: string) {
 
   const result = await prisma.$transaction(
     async (tx) => {
-      const [problem] = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id"
+      const [problem] = await tx.$queryRaw<
+        Array<{ contestId: number; index: string }>
+      >`
+        SELECT "contestId", "index"
         FROM "Problem"
         WHERE "id" = ${problemId}
         FOR UPDATE
@@ -207,7 +215,7 @@ export async function reportProblem(problemId: string, reason: string) {
           reason: trimmed,
         },
       });
-      return "created" as const;
+      return problem;
     },
     {
       maxWait: REPORT_TRANSACTION_MAX_WAIT_MS,
@@ -228,7 +236,9 @@ export async function reportProblem(problemId: string, reason: string) {
         success: false,
         error: "This problem already has several open reports",
       } as const;
-    case "created":
+    default:
+      if (analytics === true)
+        after(() => captureReport(result.contestId, result.index));
       return { success: true } as const;
   }
 }

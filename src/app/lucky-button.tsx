@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { track, trackSelection } from "@/lib/analytics";
 
 export function LuckyButton({
   pickAction,
@@ -23,11 +24,15 @@ export function LuckyButton({
       try {
         const result = await pickAction();
         if (result) {
-          router.push(`/problem/${result.contestId}/${result.index}`);
+          const href = `/problem/${result.contestId}/${result.index}`;
+          trackSelection(href, "random");
+          router.push(href);
         } else {
+          track("random_problem_failed", { reason: "empty" });
           setError("No matching problems are available");
         }
       } catch {
+        track("random_problem_failed", { reason: "error" });
         setError("Couldn't pick a problem. Try again.");
       }
     });

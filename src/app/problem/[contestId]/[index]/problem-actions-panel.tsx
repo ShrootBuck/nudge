@@ -22,6 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { canTrackReport } from "@/lib/analytics";
 import { formatProblemId } from "@/lib/codeforces-problem";
 import { cfProblemUrl, cn } from "@/lib/utils";
 import {
@@ -29,6 +30,7 @@ import {
   reportProblem,
   setProblemReviewStatus,
 } from "./actions";
+import { useProblemTracking } from "./problem-analytics";
 import { CollapsibleSection } from "./problem-cards";
 import {
   type ProblemView,
@@ -48,12 +50,16 @@ export function ProblemMetaRow({
   status?: React.ReactNode;
 }) {
   const cfUrl = cfProblemUrl(problem.contestId, problem.index);
+  const analytics = useProblemTracking();
   const items: Array<{ key: string; node: React.ReactNode }> = [
     {
       key: "id",
       node: (
         <a
           href={cfUrl}
+          onClick={() =>
+            analytics.record("codeforces_clicked", { placement: "id" })
+          }
           target="_blank"
           rel="noopener noreferrer"
           className="font-mono text-xs text-muted-foreground underline-link hover:text-foreground"
@@ -88,7 +94,14 @@ export function ProblemMetaRow({
                 size="xs"
                 nativeButton={false}
                 className="px-0 text-muted-foreground underline-link hover:text-foreground"
-                render={<a href={problem.transcriptDownloadUrl} />}
+                render={
+                  <a
+                    href={problem.transcriptDownloadUrl}
+                    onClick={() =>
+                      analytics.record("transcript_download_requested")
+                    }
+                  />
+                }
               />
             }
           >
@@ -125,6 +138,7 @@ export function ProblemFooterLinks({
   index: string;
 }) {
   const cfUrl = cfProblemUrl(contestId, index);
+  const analytics = useProblemTracking();
 
   return (
     <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -132,7 +146,16 @@ export function ProblemFooterLinks({
         variant="ghost"
         nativeButton={false}
         className="-ml-2.5 self-start text-muted-foreground"
-        render={<a href={cfUrl} target="_blank" rel="noopener noreferrer" />}
+        render={
+          <a
+            href={cfUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              analytics.record("codeforces_clicked", { placement: "footer" })
+            }
+          />
+        }
       >
         <ArrowUpRight data-icon="inline-start" />
         View on Codeforces
@@ -150,6 +173,7 @@ export function ProblemFooterLinks({
 }
 
 export function ReportSection({ problemId }: { problemId: string }) {
+  const analytics = useProblemTracking();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -163,14 +187,16 @@ export function ReportSection({ problemId }: { problemId: string }) {
 
     startTransition(async () => {
       try {
-        const result = await reportProblem(problemId, reason);
+        const result = await reportProblem(problemId, reason, canTrackReport());
         if (result.success) {
           setReason("");
           setSubmitted(true);
         } else {
+          analytics.record("report_failed", { reason: "rejected" });
           setError(result.error);
         }
       } catch {
+        analytics.record("report_failed", { reason: "error" });
         setError("Failed to submit report");
       }
     });
@@ -182,7 +208,10 @@ export function ReportSection({ problemId }: { problemId: string }) {
       title="Report an issue"
       description="Something wrong with the hints, editorial, or solution"
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (next && !submitted) analytics.record("report_opened");
+        setOpen(next);
+      }}
     >
       {submitted ? (
         <Alert>

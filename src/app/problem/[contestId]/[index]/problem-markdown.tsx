@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from "react";
 import { useEffect, useRef } from "react";
+import { useProblemTracking } from "./problem-analytics";
 
 const EXTENSIONS: Record<string, string> = {
   "c++": "cpp",
@@ -51,12 +52,15 @@ async function writeClipboard(text: string) {
  */
 export function ProblemMarkdown({
   html,
+  section,
   downloadName,
 }: {
   html: string;
+  section: "hint" | "editorial" | "solution";
   /** Base file name (without extension) for code block downloads. */
   downloadName?: string;
 }) {
+  const analytics = useProblemTracking();
   const timers = useRef(new Map<HTMLButtonElement, number>());
 
   useEffect(() => {
@@ -88,18 +92,21 @@ export function ProblemMarkdown({
     if (!button || !event.currentTarget.contains(button)) return;
     const block = button.closest<HTMLElement>('[data-markdown="code-block"]');
     const code = block?.querySelector("pre code")?.textContent ?? "";
+    const extension = fileExtension(block?.getAttribute("data-language"));
+    const details = { section, extension };
 
     if (button.dataset.codeAction === "copy") {
       try {
         await writeClipboard(code);
+        analytics.record("code_copied", details);
         flash(button, "copied");
       } catch {
+        analytics.record("code_copy_failed", details);
         flash(button, "error");
       }
       return;
     }
 
-    const extension = fileExtension(block?.getAttribute("data-language"));
     const url = URL.createObjectURL(
       new Blob([code], { type: "text/plain;charset=utf-8" }),
     );
@@ -107,6 +114,7 @@ export function ProblemMarkdown({
     link.href = url;
     link.download = `${downloadName ?? "nudge-snippet"}.${extension}`;
     link.click();
+    analytics.record("code_download_requested", details);
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
 

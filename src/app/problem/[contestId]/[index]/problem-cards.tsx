@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDown, Lightbulb } from "lucide-react";
-import posthog from "posthog-js";
 import type { ComponentType } from "react";
 import {
   Accordion,
@@ -20,19 +19,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { useProblemTracking } from "./problem-analytics";
 import { ProblemMarkdown } from "./problem-markdown";
 import { hintLabel, type ProblemView } from "./problem-view-types";
 
 type IconType = ComponentType<{ className?: string }>;
 
 /** The hint ladder. Each hint opens on its own; an open hint lights up. */
-export function ProblemHints({
-  hints,
-  problemId,
-}: {
-  hints: ProblemView["hints"];
-  problemId: string;
-}) {
+export function ProblemHints({ hints }: { hints: ProblemView["hints"] }) {
+  const analytics = useProblemTracking();
   return (
     <Card className="gap-0 py-0">
       <SectionHeader
@@ -47,11 +42,7 @@ export function ProblemHints({
             key={hint.id}
             value={hint.id}
             onOpenChange={(open) => {
-              if (open && posthog.__loaded)
-                posthog.capture("hint_revealed", {
-                  problem_id: problemId,
-                  hint_number: hint.order,
-                });
+              if (open) analytics.reveal(hint.order);
             }}
           >
             <AccordionTrigger className="items-center gap-3 rounded-none px-4 py-3 text-[15px] font-normal hover:bg-muted/50 hover:no-underline aria-expanded:font-medium sm:px-5">
@@ -63,7 +54,7 @@ export function ProblemHints({
               </span>
             </AccordionTrigger>
             <AccordionContent className="pr-4 pb-5 pl-13 sm:pr-5 sm:pl-14">
-              <ProblemMarkdown html={hint.html} />
+              <ProblemMarkdown section="hint" html={hint.html} />
             </AccordionContent>
           </AccordionItem>
         ))}

@@ -114,7 +114,7 @@ async function ContestList({ searchParams }: ContestsPageProps) {
   return (
     <>
       <div className="mt-8">
-        <ContestSearch query={query} />
+        <ContestSearch query={query} resultCount={contests.length} />
       </div>
 
       <section

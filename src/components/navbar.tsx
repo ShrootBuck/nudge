@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
+import { track } from "@/lib/analytics";
 import { NAV_LINKS } from "@/lib/nav-links";
 
 function isActiveLink(pathname: string | undefined, href: string) {
@@ -115,7 +116,10 @@ export function Navbar() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setCommandOpen(true)}
+            onClick={() => {
+              track("search_opened", { trigger: "navbar" });
+              setCommandOpen(true);
+            }}
             aria-label="Search problems and contests"
             aria-haspopup="dialog"
             className="text-muted-foreground lg:w-48 lg:justify-start lg:gap-2 lg:px-2.5"
