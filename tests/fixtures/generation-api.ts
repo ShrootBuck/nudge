@@ -24,13 +24,18 @@ mock.module("../../src/lib/cache-revalidate", () => ({
 }));
 mock.module("../../src/lib/discord-log", () => ({ discordLog: notify }));
 mock.module("../../src/lib/discord", () => ({ sendAdminLog: async () => {} }));
-mock.module("next/cache", () => ({ updateTag: () => {} }));
+mock.module("next/cache", () => ({
+  updateTag: () => {},
+  cacheLife: () => {},
+  cacheTag: () => {},
+}));
 process.env.VERIFY_PASSWORD = "test-admin";
 const { regenerateProblemContent } = await import(
   "../../src/app/problem/[contestId]/[index]/actions"
 );
 const { GET, POST } = await import("../../src/app/api/generation/route");
 const { prisma } = await import("../../src/lib/prisma");
+const { getProblemData } = await import("../../src/lib/problem-read-cache");
 const { getPreparedProblemContent } = await import(
   "../../src/lib/problem-content"
 );
@@ -421,6 +426,31 @@ try {
   assert.equal((await completeGeneration(unsolvable)).outcome, "unsolvable");
   assert.equal(await claimNextGeneration(), null);
   assert.equal(notify.mock.calls.length, 2);
+
+  // Only the response behind the published writeup contributes to /data.
+  // The unsolvable submission above and rejected regenerations have usage too.
+  assert.equal((await getProblemData()).tokens, 321);
+  assert.ok((await regenerateProblemContent(initial.id, "test-admin")).success);
+  const retry = await claimNextGeneration();
+  assert.ok(retry);
+  assert.equal((await getProblemData()).tokens, 321);
+  const rejected = completion(retry.claimId);
+  rejected.response.totalTokens = 900;
+  rejected.response.outputText = "invalid";
+  assert.equal((await completeGeneration(rejected)).outcome, "failed");
+  assert.equal((await getProblemData()).tokens, 321);
+
+  const next = await claimNextGeneration();
+  assert.ok(next);
+  const regenerated = completion(next.claimId);
+  regenerated.response.totalTokens = 123;
+  assert.equal((await completeGeneration(regenerated)).outcome, "succeeded");
+  await completeGeneration(regenerated);
+  await seed(99009, published);
+  const data = await getProblemData();
+  assert.equal(data.overall.total, 2);
+  assert.equal(data.countedProblems, 1);
+  assert.equal(data.tokens, 123);
 
   await createProblem(90003);
   await createProblem(90004);

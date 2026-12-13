@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { formatShare, summarizeProblems } from "../src/lib/problem-data";
+import {
+  formatShare,
+  ratingDistribution,
+  summarizeProblems,
+} from "../src/lib/problem-data";
 
 function group(
   generatedByDisplayName: string | null,
@@ -40,6 +44,24 @@ test("counts current problems by public model across provider IDs and reasoning 
       ],
     },
     { rating: 1600, total: 5, models: [{ name: "GPT-6 Luna", count: 5 }] },
+  ]);
+});
+
+test("model filters retain empty rating bins and count unrated writeups", () => {
+  const { ratings } = summarizeProblems([
+    group("A (low)", "provider/a", 800, 2),
+    group("A (max)", "provider/a", 800, 3),
+    group("B", "provider/b", 800, 8),
+    group("B", "provider/b", 1500, 1),
+    group("A", null, null, 4),
+  ]);
+  expect(ratingDistribution(ratings, "A")).toEqual([
+    { rating: 800, count: 5 },
+    { rating: 1500, count: 0 },
+    { rating: null, count: 4 },
+  ]);
+  expect(ratingDistribution(ratings).map(({ count }) => count)).toEqual([
+    13, 1, 4,
   ]);
 });
 

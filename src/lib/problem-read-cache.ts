@@ -33,11 +33,25 @@ export async function getProblemData() {
     prisma.problem.groupBy({
       by: ["generatedByDisplayName", "generatedByModel", "rating"],
       where,
-      _count: { _all: true },
+      // Publication replaces the count on Problem together with the writeup.
+      // Usage history also contains superseded and rejected responses.
+      _count: { _all: true, generationTotalTokens: true },
+      _sum: { generationTotalTokens: true },
     }),
     prisma.problem.groupBy({ by: ["contestId"], where }),
   ]);
-  return { ...summarizeProblems(groups), contests: contests.length };
+  return {
+    ...summarizeProblems(groups),
+    contests: contests.length,
+    tokens: groups.reduce(
+      (sum, group) => sum + (group._sum.generationTotalTokens ?? 0),
+      0,
+    ),
+    countedProblems: groups.reduce(
+      (sum, group) => sum + group._count.generationTotalTokens,
+      0,
+    ),
+  };
 }
 
 export function buildProblemFilters({

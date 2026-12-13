@@ -18,13 +18,13 @@ export default function DataPage() {
   return (
     <main id="main-content" tabIndex={-1} className="pb-16">
       <JsonLd data={breadcrumbJsonLd([{ name: "Data", path: "/data" }])} />
-      <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto grid max-w-5xl grid-cols-1 items-center px-4 pt-8 md:grid-cols-[auto_1fr] md:gap-x-16 md:[&>section]:col-span-full sm:px-6 lg:px-8">
         <h1 className="text-2xl/[1.2] font-medium tracking-[-0.01em] sm:text-3xl/[1.15]">
-          Nudge data
+          Data
         </h1>
         <Suspense
           fallback={
-            <div aria-busy="true">
+            <div className="col-span-full" aria-busy="true">
               <output className="sr-only">Loading problem data…</output>
               <Skeleton className="mt-3 h-6 max-w-md" />
               <Skeleton className="mt-10 h-56" />
@@ -41,10 +41,11 @@ export default function DataPage() {
 
 async function ProblemData() {
   await connection();
-  const { overall, ratings, contests } = await getProblemData();
+  const { overall, ratings, contests, tokens, countedProblems } =
+    await getProblemData();
   if (!overall.total) {
     return (
-      <Empty className="mt-8 border">
+      <Empty className="col-span-full mt-8 border">
         <EmptyHeader>
           <EmptyTitle>No published problems yet</EmptyTitle>
         </EmptyHeader>
@@ -54,17 +55,36 @@ async function ProblemData() {
 
   return (
     <>
-      <p className="mt-2 text-base/7 text-pretty text-muted-foreground">
-        <strong className="font-medium text-foreground">
-          {overall.total.toLocaleString("en-US")}
-        </strong>{" "}
-        published {overall.total === 1 ? "problem" : "problems"} across{" "}
-        <strong className="font-medium text-foreground">
-          {contests.toLocaleString("en-US")}
-        </strong>{" "}
-        Codeforces {contests === 1 ? "contest" : "contests"}.
-      </p>
+      <dl className="mr-5 mt-5 flex justify-between gap-3 sm:gap-10 md:mt-0 md:justify-end lg:gap-14">
+        <Stat label="Problems" value={overall.total} />
+        <Stat label="Contests" value={contests} />
+        {countedProblems > 0 && <Stat label="Tokens" value={tokens} compact />}
+      </dl>
       <ModelBreakdown overall={overall} ratings={ratings} />
     </>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  compact,
+}: {
+  label: string;
+  value: number;
+  compact?: boolean;
+}) {
+  return (
+    <div className="flex flex-col-reverse gap-1">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-xl/none font-medium tracking-tight tabular-nums sm:text-2xl/none">
+        {value.toLocaleString(
+          "en-US",
+          compact
+            ? { notation: "compact", maximumFractionDigits: 2 }
+            : undefined,
+        )}
+      </dd>
+    </div>
   );
 }

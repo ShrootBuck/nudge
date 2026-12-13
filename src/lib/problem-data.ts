@@ -40,6 +40,19 @@ function breakdown(counts: Map<string, number>) {
   return { models, total: models.reduce((sum, model) => sum + model.count, 0) };
 }
 
+export function ratingDistribution(
+  ratings: ReturnType<typeof summarizeProblems>["ratings"],
+  model?: string,
+) {
+  return ratings.map(({ rating, total, models }) => ({
+    rating,
+    count:
+      model === undefined
+        ? total
+        : (models.find(({ name }) => name === model)?.count ?? 0),
+  }));
+}
+
 export function formatShare(count: number, total: number) {
   const percent = (count / total) * 100;
   if (percent < 0.1) return "<0.1%";
