@@ -25,6 +25,7 @@ export async function GET() {
     "",
     `- [Problems](${url("/")}): the full catalog, newest contests first`,
     `- [Contests](${url("/contests")}): every contest with published problems`,
+    `- [Data](${url("/data")}): published problems by model and Codeforces rating`,
     `- [About](${url("/about")}): how hints, editorials, and solutions are made`,
     `- [Sitemap](${url("/sitemap.xml")}): canonical URLs for published editorials and their contest pages`,
     "",

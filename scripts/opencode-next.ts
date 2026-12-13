@@ -63,7 +63,7 @@ async function preflight(runtime: OpenCodeRuntime) {
 
   console.log(
     `${tag("OK", "green")} Preflight passed ${dim(
-      `OpenCode ${details.version} · ${details.displayName}`,
+      `OpenCode ${details.version} with ${details.displayName}`,
     )}`,
   );
   return details;

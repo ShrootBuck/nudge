@@ -8,6 +8,7 @@ import {
   problemTag,
 } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
+import { summarizeProblems } from "@/lib/problem-data";
 import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
 import { problemSearchWhere } from "@/lib/problem-search";
 import type { ProblemSocialData } from "@/lib/problem-social";
@@ -19,6 +20,24 @@ function listableWhere() {
       { reviewStatus: { notIn: ["UNSOLVABLE", "INCORRECT"] } },
     ],
   });
+}
+
+export async function getProblemData() {
+  "use cache";
+
+  cacheLife("minutes");
+  cacheTag(PROBLEM_LIST_TAG);
+
+  const where = listableWhere();
+  const [groups, contests] = await Promise.all([
+    prisma.problem.groupBy({
+      by: ["generatedByDisplayName", "generatedByModel", "rating"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.problem.groupBy({ by: ["contestId"], where }),
+  ]);
+  return { ...summarizeProblems(groups), contests: contests.length };
 }
 
 export function buildProblemFilters({

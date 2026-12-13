@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { SITE_URL } from "@/lib/env";
+import { NAV_LINKS } from "@/lib/nav-links";
 import {
   getListableContests,
   getSitemapProblems,
@@ -15,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   const url = (path: string) => new URL(path, SITE_URL).href;
   return [
-    ...["/", "/contests", "/about", "/contact"].map((path) => ({
+    ...["/", ...NAV_LINKS.map((link) => link.href)].map((path) => ({
       url: url(path),
     })),
     ...contests.map((contest) => ({ url: url(`/contest/${contest.id}`) })),

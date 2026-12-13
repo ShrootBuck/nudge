@@ -68,7 +68,7 @@ export function attachBatchKeyboard(
   input.setRawMode(true);
   input.resume();
   log(
-    "Keys: p pause/resume new claims · q finish active jobs and exit · Ctrl+C abort",
+    "p pause/resume new claims | q finish active jobs and exit | Ctrl+C abort",
   );
   return () => {
     input.off("keypress", onKey);
