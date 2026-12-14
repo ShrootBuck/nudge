@@ -10,7 +10,6 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
 } from "@/lib/site-metadata";
-import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -38,7 +37,7 @@ const commitMono = localFont({
 });
 
 export const viewport: Viewport = {
-  colorScheme: "light dark",
+  colorScheme: "dark",
 };
 
 export const metadata: Metadata = {
@@ -79,17 +78,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${commitMono.variable} h-full antialiased`}
-      suppressHydrationWarning
+      className={`${inter.variable} ${commitMono.variable} dark h-full antialiased`}
     >
-      <head>
-        {/* Apply the saved theme before first paint, without a JS bundle. */}
-        <script
-          id="theme-init"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: Static first-party theme bootstrap; no interpolated user content.
-          dangerouslySetInnerHTML={{ __html: themeInitScript }}
-        />
-      </head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main-content"

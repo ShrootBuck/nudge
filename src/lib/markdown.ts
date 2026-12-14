@@ -4,8 +4,7 @@ import { createHighlightsPlugin } from "@pierre/words/highlights";
 import { createHtmlRenderer } from "@pierre/words/html";
 import { cleanMarkdownText } from "./markdown-text";
 
-// Light and dark colors ship in one pass via CSS light-dark(), which follows
-// the `color-scheme` that the theme script sets on <html>.
+// CSS light-dark() uses the root's dark color scheme, including in cached HTML.
 const highlighter = createHighlightsPlugin({
   themes: { light: pierreLight, dark: pierreDark },
   defaultColor: "light-dark()",
