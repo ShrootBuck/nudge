@@ -54,15 +54,27 @@ async function png(response: Response) {
   );
   assert.equal(bytes.readUInt32BE(16), 1200);
   assert.equal(bytes.readUInt32BE(20), 630);
+  return bytes;
 }
 
 await png(await siteImage());
 assert.equal(profiles.at(-1), "max");
-await png(await problemImage({ params }));
+const original = await png(await problemImage({ params }));
 assert.equal(profiles.at(-1), "days");
 assert.equal(tags.at(-1), "problem:921:01");
+assert.deepEqual(await png(await problemImage({ params })), original);
 
-problem = { ...problem, runState: "RUNNING" };
+problem = {
+  ...problem,
+  name: "Floor of MEX (Hard Version)",
+  runState: "RUNNING",
+  reviewStatus: "UNREVIEWED",
+  rating: null,
+  tags: [],
+  hintCount: 0,
+  hasEditorial: false,
+  hasSolution: false,
+};
 await png(await problemImage({ params }));
 assert.equal(profiles.at(-1), "seconds");
 

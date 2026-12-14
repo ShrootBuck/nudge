@@ -1,121 +1,103 @@
-import type { ReactNode } from "react";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ImageResponse } from "next/og";
+import type { ReactElement, ReactNode } from "react";
 import { BrandMark } from "@/components/brand-mark";
+import { landscapeColors, OgLandscape } from "@/components/og-landscape";
+import { OG_IMAGE_SIZE } from "@/lib/site-metadata";
 
-export const OG_COLORS = {
-  background: "#101720",
-  panel: "#111927",
-  foreground: "#f8fafc",
-  muted: "#94a3b8",
-  border: "rgba(148, 163, 184, 0.2)",
-  sky: "#38bdf8",
-  amber: "#fbbf24",
-} as const;
+const fonts = Promise.all([
+  readFile(
+    join(
+      process.cwd(),
+      "node_modules/@fontsource/inter/files/inter-latin-800-normal.woff",
+    ),
+  ),
+  readFile(
+    join(
+      process.cwd(),
+      "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff",
+    ),
+  ),
+]);
 
-export function OgFrame({ children }: { children: ReactNode }) {
-  return (
-    <div
-      style={{
-        width: 1200,
-        height: 630,
-        display: "flex",
-        position: "relative",
-        overflow: "hidden",
-        color: OG_COLORS.foreground,
-        backgroundColor: OG_COLORS.background,
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          width: 520,
-          height: 520,
-          borderRadius: 999,
-          border: "1px solid rgba(56, 189, 248, 0.14)",
-          top: -310,
-          left: -80,
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          width: 620,
-          height: 620,
-          borderRadius: 999,
-          border: "1px solid rgba(251, 191, 36, 0.13)",
-          right: -330,
-          bottom: -400,
-        }}
-      />
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          padding: "48px 56px 44px",
-          position: "relative",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
+export async function renderOgImage(card: ReactElement) {
+  const [extraBold, semibold] = await fonts;
+  const image = new ImageResponse(card, {
+    ...OG_IMAGE_SIZE,
+    fonts: [
+      { name: "Inter", data: extraBold, weight: 800 },
+      { name: "Inter", data: semibold, weight: 600 },
+    ],
+  });
+
+  // Consume the lazy response inside the cache boundary to cache the PNG.
+  return image.arrayBuffer();
 }
 
-export function OgBrand() {
-  return (
-    <div style={{ display: "flex", alignItems: "center" }}>
-      <BrandMark size={44} />
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          marginLeft: 14,
-        }}
-      >
-        <div style={{ display: "flex", fontSize: 22, fontWeight: 700 }}>
-          Nudge
-        </div>
-        <div
-          style={{
-            display: "flex",
-            marginTop: 2,
-            color: OG_COLORS.muted,
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.2em",
-          }}
-        >
-          COMPETITIVE PROGRAMMING
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function OgPill({
+export function OgFrame({
   children,
-  accent = OG_COLORS.muted,
+  id = "nudge",
+  rating,
+  review,
 }: {
   children: ReactNode;
-  accent?: string;
+  id?: string;
+  rating?: number | null;
+  review?: { label: string; color: string } | null;
 }) {
   return (
     <div
       style={{
+        ...OG_IMAGE_SIZE,
         display: "flex",
-        alignItems: "center",
-        padding: "8px 13px",
-        borderRadius: 999,
-        border: `1px solid ${accent}55`,
-        color: accent,
-        backgroundColor: `${accent}14`,
-        fontSize: 12,
-        fontWeight: 700,
-        letterSpacing: "0.08em",
+        position: "relative",
+        overflow: "hidden",
+        color: "#fff",
+        backgroundColor: "#090e20",
+        fontFamily: "Inter",
+        fontWeight: 800,
+        flexDirection: "column",
+        padding: "55px 64px 80px",
       }}
     >
-      {children}
+      <OgLandscape id={id} colors={landscapeColors(rating)} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          fontSize: 44,
+          letterSpacing: "-0.05em",
+        }}
+      >
+        <BrandMark size={60} />
+        <span style={{ marginLeft: 16 }}>Nudge</span>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          width: 685,
+          justifyContent: "center",
+        }}
+      >
+        {children}
+      </div>
+      {review && (
+        <div
+          style={{
+            position: "absolute",
+            right: 42,
+            bottom: 30,
+            color: review.color,
+            fontWeight: 600,
+            fontSize: 25,
+          }}
+        >
+          {review.label}
+        </div>
+      )}
     </div>
   );
 }

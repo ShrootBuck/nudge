@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
-import { ImageResponse } from "next/og";
-import { OG_COLORS, OgBrand, OgFrame, OgPill } from "@/components/og-image";
+import { OgFrame, renderOgImage } from "@/components/og-image";
+import { landscapeColors } from "@/components/og-landscape";
 import { problemTag } from "@/lib/cache-tags";
 import { getProblemSocialData } from "@/lib/problem-read-cache";
 import { formatProblemId, parseProblemRouteParams } from "@/lib/problem-social";
@@ -11,23 +11,12 @@ export const alt = "Codeforces problem hints and editorial on Nudge";
 export const size = OG_IMAGE_SIZE;
 export const contentType = "image/png";
 
-function ratingColor(rating: number | null) {
-  if (rating === null) return OG_COLORS.muted;
-  if (rating < 1200) return "#a1a1aa";
-  if (rating < 1400) return "#4ade80";
-  if (rating < 1600) return "#22d3ee";
-  if (rating < 1900) return "#60a5fa";
-  if (rating < 2100) return "#c084fc";
-  if (rating < 2400) return "#fb923c";
-  return "#fb7185";
-}
-
-function titleFontSize(name: string) {
-  if (name.length > 80) return 38;
-  if (name.length > 58) return 44;
-  if (name.length > 40) return 50;
-  if (name.length > 27) return 57;
-  return 64;
+function titleFontSize(name: string, hasVersion: boolean) {
+  if (name.length > 58) return 45;
+  if (name.length > 40 || (hasVersion && name.length > 27)) return 54;
+  if (name.length > 27) return 61;
+  if (name.length > 15 || (hasVersion && name.length > 12)) return 73;
+  return 100;
 }
 
 function reviewBadge(problem: {
@@ -36,12 +25,12 @@ function reviewBadge(problem: {
   hasSolution: boolean;
 }) {
   if (problem.reviewStatus === "UNSOLVABLE") {
-    return { label: "UNSOLVABLE", color: OG_COLORS.amber };
+    return { label: "UNSOLVABLE", color: "#ffda70" };
   }
   if (!problem.hasSolution) {
     return {
       label: problem.runState === "RUNNING" ? "GENERATING" : "CONTENT PENDING",
-      color: OG_COLORS.amber,
+      color: "#ffda70",
     };
   }
 
@@ -71,89 +60,78 @@ async function getProblemImage(contestId: number, index: string) {
   }
 
   const problemId = formatProblemId(problem.contestId, problem.index);
-  const review = reviewBadge(problem);
-  const features =
-    problem.reviewStatus === "UNSOLVABLE"
-      ? []
-      : [
-          `${problem.hintCount} progressive hint${problem.hintCount === 1 ? "" : "s"}`,
-          problem.hasEditorial ? "Editorial ready" : "Editorial pending",
-          problem.hasSolution ? "Solution ready" : "Solution pending",
-        ];
+  const [accent] = landscapeColors(problem.rating);
+  const version = problem.name.match(/\s+(\([^()]{1,20}version\))$/i);
+  const name = version ? problem.name.slice(0, version.index) : problem.name;
 
-  const image = new ImageResponse(
-    <OgFrame>
+  return renderOgImage(
+    <OgFrame
+      id={problemId}
+      rating={problem.rating}
+      review={reviewBadge(problem)}
+    >
       <div
         style={{
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
+          fontWeight: 600,
+          fontSize: problemId.length > 9 ? 21 : 34,
         }}
       >
-        <OgBrand />
-        <div
-          style={{
-            display: "flex",
-            color: OG_COLORS.muted,
-            fontSize: 12,
-            fontWeight: 700,
-            letterSpacing: "0.14em",
-          }}
-        >
-          CODEFORCES
-          <span style={{ color: "#ffffff", marginLeft: 6 }}>{problemId}</span>
-        </div>
+        <span>Codeforces {problemId}</span>
+        <span style={{ margin: "0 20px", color: "#737e99" }}>/</span>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+          <path
+            fill={accent}
+            d="M15 0L19 10L30 11L22 18L24 29L15 23L6 29L8 18L0 11L11 10Z"
+          />
+        </svg>
+        <span style={{ marginLeft: 12, color: accent }}>
+          {problem.rating ?? "Unrated"}
+        </span>
       </div>
-
       <div
         style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginTop: 24,
+          display: "block",
+          marginTop: 20,
+          fontSize: titleFontSize(name, !!version),
+          letterSpacing: "-0.05em",
+          lineHeight: 1.08,
+          lineClamp: name.length > 27 ? 3 : 2,
+          wordBreak: "break-word",
         }}
       >
+        {name}
+      </div>
+      {version && (
         <div
           style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
+            display: "block",
+            lineClamp: 1,
+            fontSize: 40,
+            letterSpacing: "-0.03em",
+            color: "#e5e9ff",
+            marginTop: 4,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center" }}>
-            <OgPill accent={ratingColor(problem.rating)}>
-              {problem.rating === null ? "UNRATED" : `RATING ${problem.rating}`}
-            </OgPill>
-            {review ? (
-              <div style={{ display: "flex", marginLeft: 10 }}>
-                <OgPill accent={review.color}>{review.label}</OgPill>
-              </div>
-            ) : null}
-          </div>
-
-          <div
-            style={{
-              width: 730,
-              maxHeight: 205,
-              display: "flex",
-              marginTop: 23,
-              overflow: "hidden",
-              fontSize: titleFontSize(problem.name),
-              fontWeight: 800,
-              letterSpacing: "-0.04em",
-              lineHeight: 1.04,
-            }}
-          >
-            {problem.name}
-          </div>
-
+          {version[1]}
+        </div>
+      )}
+      {problem.tags.length > 0 && (
+        <div style={{ display: "flex", marginTop: 24, overflow: "hidden" }}>
+          {/* Hide the leading dot on each wrapped row. */}
           <div
             style={{
               display: "flex",
-              alignItems: "center",
               flexWrap: "wrap",
-              marginTop: 22,
+              marginLeft: -26,
+              width: 711,
+              fontWeight: 600,
+              fontSize: Math.min(
+                29,
+                Math.floor(290 / Math.sqrt(problem.tags.join(" · ").length)),
+              ),
+              color: accent,
             }}
           >
             {problem.tags.map((tag) => (
@@ -161,76 +139,27 @@ async function getProblemImage(contestId: number, index: string) {
                 key={tag}
                 style={{
                   display: "flex",
-                  padding: "7px 11px",
-                  marginRight: 8,
-                  marginBottom: 8,
-                  borderRadius: 999,
-                  border: `1px solid ${OG_COLORS.border}`,
-                  color: "#cbd5e1",
-                  backgroundColor: "rgba(248, 250, 252, 0.04)",
-                  fontSize: 12,
+                  alignItems: "center",
+                  marginBottom: 6,
                 }}
               >
+                <div
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: "#fff",
+                    margin: "0 10px",
+                  }}
+                />
                 {tag}
               </div>
             ))}
           </div>
         </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingTop: 18,
-          borderTop: `1px solid ${OG_COLORS.border}`,
-          color: OG_COLORS.muted,
-          fontSize: 13,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center" }}>
-          {features.map((feature, index) => (
-            <div
-              key={feature}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                marginLeft: index === 0 ? 0 : 14,
-              }}
-            >
-              {index > 0 ? (
-                <div
-                  style={{
-                    width: 4,
-                    height: 4,
-                    marginRight: 14,
-                    borderRadius: 999,
-                    backgroundColor: OG_COLORS.muted,
-                  }}
-                />
-              ) : null}
-              {feature}
-            </div>
-          ))}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            color: OG_COLORS.foreground,
-            fontWeight: 700,
-          }}
-        >
-          nudge.wiki
-        </div>
-      </div>
+      )}
     </OgFrame>,
-    size,
   );
-
-  // ImageResponse renders lazily. Consume it inside the cache boundary so the
-  // shared cache stores the finished PNG, not just the data used to render it.
-  return image.arrayBuffer();
 }
 
 export default async function ProblemOpenGraphImage({
