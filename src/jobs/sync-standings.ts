@@ -2,6 +2,7 @@ import { safeRevalidateTags } from "../lib/cache-revalidate";
 import { contestTag, PROBLEM_LIST_TAG, problemTag } from "../lib/cache-tags";
 import {
   type CodeforcesProblem,
+  fetchCodeforcesContests,
   fetchContestProblems,
 } from "../lib/codeforces-api";
 import { prisma } from "../lib/prisma";
@@ -55,9 +56,13 @@ export async function saveStandings(
 }
 
 export async function syncStandings() {
+  await Bun.sleep(2100);
+  const { finished } = await fetchCodeforcesContests();
+  if (!finished.size)
+    throw new Error("Codeforces returned no finished contests");
   const now = Date.now();
   const contests = await prisma.contest.findMany({
-    where: { startTime: { lt: new Date(now) } },
+    where: { id: { in: [...finished] } },
     select: { id: true, startTime: true, standingsCheckedAt: true },
     orderBy: { startTime: "desc" },
   });

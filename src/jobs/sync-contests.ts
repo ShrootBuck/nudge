@@ -60,6 +60,7 @@ export async function syncContests() {
             await prisma.contest.update({
               where: { id: contest.id },
               data: { name: contest.name, startTime: contest.startTime },
+              select: { id: true },
             });
             touched.add(contest.id);
           }),

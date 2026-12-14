@@ -96,6 +96,7 @@ export async function fetchCodeforcesProblemset() {
 }
 
 const codeforcesContestSchema = z.object({
+  phase: z.string().optional(),
   id: z.number().int().positive().max(MAX_CONTEST_ID),
   name: textWithoutNul.pipe(z.string().max(500)),
   startTimeSeconds: z.number().int().positive().optional(),
@@ -124,6 +125,7 @@ export function parseCodeforcesContestList(value: unknown) {
   }
 
   const contests = new Map<number, CodeforcesContest>();
+  const finished = new Set<number>();
   let skipped = 0;
   for (const candidate of response.result) {
     const parsed = codeforcesContestSchema.safeParse(candidate);
@@ -131,6 +133,7 @@ export function parseCodeforcesContestList(value: unknown) {
       skipped++;
       continue;
     }
+    if (parsed.data.phase === "FINISHED") finished.add(parsed.data.id);
     contests.set(parsed.data.id, {
       id: parsed.data.id,
       name: parsed.data.name,
@@ -147,7 +150,7 @@ export function parseCodeforcesContestList(value: unknown) {
     );
   }
 
-  return { contests: [...contests.values()], skipped };
+  return { contests: [...contests.values()], skipped, finished };
 }
 
 export async function fetchCodeforcesContests() {

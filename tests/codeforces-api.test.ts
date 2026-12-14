@@ -96,6 +96,7 @@ describe("Codeforces contest list ingestion", () => {
       { id: 2297, name: "Codeforces Round (Div. 2)", startTime: null },
     ]);
     expect(result.skipped).toBe(2);
+    expect([...result.finished]).toEqual([1520]);
   });
 
   test("refuses failed or empty contest lists", () => {
