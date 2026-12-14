@@ -6,8 +6,7 @@ import {
   fetchContestProblems,
 } from "../lib/codeforces-api";
 import { prisma } from "../lib/prisma";
-
-const DAY = 86400000;
+import { standingsDue } from "../lib/standings-schedule";
 
 // Standings are authoritative for the exact index within this contest. Only
 // mutate Codeforces metadata. All generation and review state is per entry.
@@ -76,13 +75,7 @@ export async function syncStandings() {
   const priority = (time: Date | null) =>
     Number((times.get(Number(time)) ?? 0) > 1);
   const due = contests
-    .filter((c) => {
-      const age = now - Number(c.startTime);
-      const interval = age < 30 * DAY ? 20 * 3600000 : 180 * DAY;
-      return (
-        !c.standingsCheckedAt || now - Number(c.standingsCheckedAt) > interval
-      );
-    })
+    .filter((c) => standingsDue(c, now))
     .sort((a, b) => priority(b.startTime) - priority(a.startTime));
   const tags = new Set<string>();
   async function flush() {

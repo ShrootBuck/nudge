@@ -20,7 +20,7 @@ Open [localhost:3000](http://localhost:3000). Run `bun run check` for lint, type
 
 ## Contest problems
 
-Each contest ID and problem index has independent content, reviews and statistics. The daily job refreshes the global catalog and checks contest standings for entries omitted from that feed. It checks recent rounds daily and older rounds every six months. Run `bun run jobs:daily --standings-only` for all outstanding standings checks under the daily job lock.
+Each contest ID and problem index has independent content, reviews and statistics. The daily job refreshes the global catalog and checks contest standings for entries omitted from that feed. It checks never-synced finished contests on the next run, contests under seven days old daily, and older contests every 30 days by Tucson calendar date. Run `bun run jobs:daily --standings-only` for all outstanding standings checks under the daily job lock.
 
 ## Generate hints and solutions
 
