@@ -27,11 +27,16 @@ describe("shared Codeforces problems", () => {
     expect(
       parseContestProblems(response([a, c]), 2274).map((p) => p.index),
     ).toEqual(["A", "C"]);
+    const quiz = { ...c, type: "QUESTION" };
+    expect(parseContestProblems(response([quiz]), 2274)).toEqual([]);
+    expect(
+      parseContestProblems(response([a, quiz]), 2274).map((p) => p.index),
+    ).toEqual(["A"]);
     for (const value of [
       response([]),
       response([a, a]),
       response([a, { ...c, contestId: 2273 }]),
-      response([a, { ...c, type: "QUESTION" }]),
+      response([a, { ...c, type: "INVALID" }]),
       response([a], "CODING"),
       { status: "FAILED" },
     ]) {

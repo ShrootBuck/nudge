@@ -173,18 +173,29 @@ export function parseContestProblems(value: unknown, contestId: number) {
           id: z.literal(contestId),
           phase: z.literal("FINISHED"),
         }),
-        problems: z.array(codeforcesProblemSchema).min(1).max(500),
+        problems: z
+          .array(
+            z.union([
+              codeforcesProblemSchema,
+              z.object({ type: z.literal("QUESTION") }),
+            ]),
+          )
+          .min(1)
+          .max(500),
       }),
     })
     .parse(value);
   const indexes = new Set<string>();
-  for (const problem of result.problems) {
+  // VK Cup quizzes are not programming tasks. Keep programming entries
+  // from mixed rounds and mark quiz-only rounds as successfully scanned.
+  const programming = result.problems.filter((p) => p.type === "PROGRAMMING");
+  for (const problem of programming) {
     if (problem.contestId !== contestId || indexes.has(problem.index)) {
       throw new Error(`Inconsistent standings for contest ${contestId}`);
     }
     indexes.add(problem.index);
   }
-  return result.problems;
+  return programming;
 }
 
 export async function fetchContestProblems(contestId: number) {
