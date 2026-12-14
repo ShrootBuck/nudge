@@ -1,7 +1,7 @@
 import { reportDigest } from "../src/jobs/report-digest";
 import { syncContests } from "../src/jobs/sync-contests";
-import { syncProblemAliases } from "../src/jobs/sync-problem-aliases";
 import { syncProblems } from "../src/jobs/sync-problems";
+import { syncStandings } from "../src/jobs/sync-standings";
 import { prisma } from "../src/lib/prisma";
 
 // Coolify runs this at 07:00 UTC, midnight in America/Phoenix.
@@ -24,8 +24,8 @@ try {
         );
         return;
       }
-      if (process.argv.includes("--aliases-only")) {
-        console.log("sync-problem-aliases", await syncProblemAliases());
+      if (process.argv.includes("--standings-only")) {
+        console.log("sync-standings", await syncStandings());
         return;
       }
       let failed = false;
@@ -33,7 +33,7 @@ try {
         ["sync-problems", syncProblems],
         ["sync-contests", syncContests],
         ["report-digest", reportDigest],
-        ["sync-problem-aliases", syncProblemAliases],
+        ["sync-standings", syncStandings],
       ] as const) {
         try {
           console.log(name, await run());
@@ -44,7 +44,7 @@ try {
       }
       if (failed) throw new Error("One or more daily jobs failed");
     },
-    { timeout: 3 * 60 * 60 * 1000 },
+    { timeout: 6 * 60 * 60 * 1000 },
   );
 } catch (error) {
   console.error(error);

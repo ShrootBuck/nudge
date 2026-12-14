@@ -4,19 +4,6 @@ export const PROBLEM_INDEX_PATTERN = /^[A-Z0-9]{1,10}$/;
 
 export type CodeforcesProblemId = { contestId: number; index: string };
 
-type ListedProblem = CodeforcesProblemId & { aliases?: CodeforcesProblemId[] };
-
-// The selected alias (if present) belongs to the current contest or search.
-// Keep the canonical ID for links, reports and write-ups.
-export function problemSlot(problem: ListedProblem) {
-  return problem.aliases?.[0] ?? problem;
-}
-
-export function problemLabel(problem: ListedProblem) {
-  const slot = problemSlot(problem);
-  return formatProblemId(slot.contestId, slot.index);
-}
-
 export function parseContestId(value: string): number | null {
   if (!/^\d+$/.test(value)) return null;
   const contestId = Number(value);

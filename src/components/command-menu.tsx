@@ -20,16 +20,14 @@ import {
   trackSelection,
 } from "@/lib/analytics";
 import {
-  type CodeforcesProblemId,
+  formatProblemId,
   MAX_PROBLEM_INPUT_LENGTH,
-  problemLabel,
 } from "@/lib/codeforces-problem";
 
 type SearchResult = {
   id: string;
   contestId: number;
   index: string;
-  aliases?: CodeforcesProblemId[];
   name: string;
   rating: number | null;
   tags: string[];
@@ -174,15 +172,15 @@ export function CommandMenu({
               {results.map((problem) => (
                 <CommandItem
                   key={problem.id}
-                  value={`${problemLabel(problem)} ${problem.name}`}
-                  aria-label={`${problemLabel(problem)}: ${problem.name}`}
+                  value={`${formatProblemId(problem.contestId, problem.index)} ${problem.name}`}
+                  aria-label={`${formatProblemId(problem.contestId, problem.index)}: ${problem.name}`}
                   onSelect={() =>
                     go(`/problem/${problem.contestId}/${problem.index}`)
                   }
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">
-                      {problemLabel(problem)}
+                      {formatProblemId(problem.contestId, problem.index)}
                     </span>
                     <span className="min-w-0 truncate">{problem.name}</span>
                     {problem.rating !== null && (

@@ -2,7 +2,6 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ProblemList } from "@/app/problem-list";
 import { Button } from "@/components/ui/button";
-import { problemSlot } from "@/lib/codeforces-problem";
 import type {
   ContestNeighborhood,
   ContestSummary,
@@ -71,7 +70,7 @@ export function ProblemContestLinks({
   currentIndex: string;
 }) {
   const others = neighborhood.problems.filter(
-    (problem) => problemSlot(problem).index !== currentIndex,
+    (problem) => problem.index !== currentIndex,
   );
   const contestName = contestDisplayName(neighborhood.contest);
 

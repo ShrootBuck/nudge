@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ProblemContestLinks } from "@/components/contest-links";
 import { problemTag } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 import { getPreparedProblemContent } from "@/lib/problem-content";
 import {
-  getAliasTarget,
   getContestNeighborhood,
   getProblemSocialData,
 } from "@/lib/problem-read-cache";
@@ -251,11 +250,7 @@ export default async function ProblemPage({ params }: ProblemPageProps) {
 
   const content = await getProblemContent(route.contestId, route.index);
 
-  if (!content) {
-    const target = await getAliasTarget(route.contestId, route.index);
-    if (target) redirect(`/problem/${target.contestId}/${target.index}`);
-    notFound();
-  }
+  if (!content) notFound();
 
   return content;
 }

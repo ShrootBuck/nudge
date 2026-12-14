@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { parseContestId, problemSlot } from "@/lib/codeforces-problem";
+import { parseContestId } from "@/lib/codeforces-problem";
 import { formatContestDate } from "@/lib/contest-search";
 import { getContestNeighborhood } from "@/lib/problem-read-cache";
 import { contestDisplayName } from "@/lib/problem-social";
@@ -69,9 +69,7 @@ export async function generateMetadata({
       title: `${name} - Codeforces ${contest.id} Hints, Editorials & Solutions`,
       description: contestDescription(
         name,
-        problems.map(
-          (problem) => `${problemSlot(problem).index}. ${problem.name}`,
-        ),
+        problems.map((problem) => `${problem.index}. ${problem.name}`),
       ),
       path: `/contest/${contest.id}`,
       absoluteTitle: true,
@@ -118,10 +116,8 @@ export default async function ContestPage({ params }: ContestPageProps) {
               itemListElement: problems.map((problem, position) => ({
                 "@type": "ListItem",
                 position: position + 1,
-                name: `${problemSlot(problem).index}. ${problem.name}`,
-                url: absoluteUrl(
-                  `/problem/${problem.contestId}/${problem.index}`,
-                ),
+                name: `${problem.index}. ${problem.name}`,
+                url: absoluteUrl(`/problem/${contest.id}/${problem.index}`),
               })),
             },
           },

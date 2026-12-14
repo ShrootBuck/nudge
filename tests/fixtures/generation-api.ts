@@ -35,14 +35,7 @@ const { regenerateProblemContent } = await import(
 );
 const { GET, POST } = await import("../../src/app/api/generation/route");
 const { prisma } = await import("../../src/lib/prisma");
-const {
-  getProblemData,
-  getContestNeighborhood,
-  getCachedProblemSearchResults,
-  getListableContests,
-  getAliasTarget,
-  getSitemapProblems,
-} = await import("../../src/lib/problem-read-cache");
+const { getProblemData } = await import("../../src/lib/problem-read-cache");
 const { getPreparedProblemContent } = await import(
   "../../src/lib/problem-content"
 );
@@ -454,34 +447,6 @@ try {
   assert.equal((await completeGeneration(regenerated)).outcome, "succeeded");
   await completeGeneration(regenerated);
   await seed(99009, published);
-  // Shared slots follow their target's publication state. The unsolvable
-  // target stays hidden, and neither alias adds a write-up or usage.
-  await prisma.problemAlias.createMany({
-    data: [
-      { contestId: 99009, index: "C", problemId: initial.id },
-      { contestId: 99009, index: "D", problemId: second.id },
-    ],
-  });
-  assert.deepEqual(await getAliasTarget(99009, "C"), {
-    contestId: 90001,
-    index: "A",
-  });
-  assert.equal(
-    (await getCachedProblemSearchResults("99009C"))[0].id,
-    initial.id,
-  );
-  assert.equal((await getCachedProblemSearchResults("99009D")).length, 0);
-  assert.equal((await getCachedProblemSearchResults("99009")).length, 2);
-  const round = await getContestNeighborhood(99009);
-  assert.deepEqual(
-    round.problems.map((p) => p.aliases[0]?.index ?? p.index),
-    ["A", "C"],
-  );
-  assert.equal(
-    (await getListableContests()).find((c) => c.id === 99009)?.problemCount,
-    2,
-  );
-  assert.equal((await getSitemapProblems()).length, 2);
   const data = await getProblemData();
   assert.equal(data.overall.total, 2);
   assert.equal(data.countedProblems, 1);
