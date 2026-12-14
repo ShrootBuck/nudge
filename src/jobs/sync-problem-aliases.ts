@@ -50,9 +50,9 @@ async function reconcileContest(contestId: number, partnerId: number) {
   });
 }
 
-// Bounded, newest-first backfill under the daily job lock. A bad response
+// Full, newest-first backfill under the daily job lock. A bad response
 // leaves the previous mapping intact and eligible for another attempt.
-export async function syncProblemAliases(limit = 24) {
+export async function syncProblemAliases() {
   const contests = await prisma.contest.findMany({
     where: { startTime: { lt: new Date() } },
     select: { id: true, name: true, startTime: true, aliasesCheckedAt: true },
@@ -75,10 +75,17 @@ export async function syncProblemAliases(limit = 24) {
         b.contest.id - a.contest.id,
     );
   const tags = new Set<string>();
+  async function flushTags() {
+    if (!tags.size) return;
+    if (await safeRevalidateTags([PROBLEM_LIST_TAG, ...tags], "expire"))
+      tags.clear();
+    else
+      console.warn("Cache invalidation failed after syncing problem aliases");
+  }
   let checked = 0,
     failed = 0,
     aliases = 0;
-  for (const { contest, partnerId } of due.slice(0, limit)) {
+  for (const { contest, partnerId } of due) {
     await Bun.sleep(2100);
     try {
       const added = await reconcileContest(contest.id, partnerId);
@@ -87,6 +94,15 @@ export async function syncProblemAliases(limit = 24) {
       if (added.length) {
         tags.add(contestTag(contest.id));
         for (const { index } of added) tags.add(problemTag(contest.id, index));
+      }
+      if (checked % 10 === 0) {
+        console.log("Alias sync progress", {
+          checked,
+          failed,
+          aliases,
+          total: due.length,
+        });
+        await flushTags();
       }
     } catch (error) {
       failed++;
@@ -97,12 +113,7 @@ export async function syncProblemAliases(limit = 24) {
       if (/429|call limit/i.test(String(error))) break;
     }
   }
-  if (
-    tags.size &&
-    !(await safeRevalidateTags([PROBLEM_LIST_TAG, ...tags], "expire"))
-  ) {
-    console.warn("Cache invalidation failed after syncing problem aliases");
-  }
+  await flushTags();
   const result = { checked, aliases, failed, remaining: due.length - checked };
   if (failed)
     throw new Error(`Incomplete alias sync: ${JSON.stringify(result)}`);

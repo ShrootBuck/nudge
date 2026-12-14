@@ -25,7 +25,7 @@ try {
         return;
       }
       if (process.argv.includes("--aliases-only")) {
-        console.log("sync-problem-aliases", await syncProblemAliases(60));
+        console.log("sync-problem-aliases", await syncProblemAliases());
         return;
       }
       let failed = false;
@@ -44,7 +44,7 @@ try {
       }
       if (failed) throw new Error("One or more daily jobs failed");
     },
-    { timeout: 30 * 60 * 1000 },
+    { timeout: 3 * 60 * 60 * 1000 },
   );
 } catch (error) {
   console.error(error);
