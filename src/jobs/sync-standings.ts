@@ -92,7 +92,10 @@ export async function syncStandings() {
     await Bun.sleep(2100);
     try {
       const problems = await fetchContestProblems(id);
-      const result = await saveStandings(id, problems);
+      if (problems === null) {
+        console.warn("Standings unavailable for contest", id);
+      }
+      const result = await saveStandings(id, problems ?? []);
       checked++;
       created += result.created;
       if (result.changed.length) tags.add(contestTag(id));

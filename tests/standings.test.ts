@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { parseContestProblems } from "../src/lib/codeforces-api";
+import {
+  parseContestProblems,
+  readContestProblems,
+} from "../src/lib/codeforces-api";
 
 const own = {
   id: "own",
@@ -44,4 +47,25 @@ describe("shared Codeforces problems", () => {
     }
     expect(() => parseContestProblems(response([a]), 2273)).toThrow();
   });
+});
+
+test("only an exact HTTP 400 missing-contest response is unavailable", async () => {
+  const missing = {
+    status: "FAILED",
+    comment: "contestId: Contest with id 874 not found",
+  };
+  const read = (body: unknown, status = 400) =>
+    readContestProblems(Response.json(body, { status }), 874);
+  expect(await read(missing)).toBeNull();
+  for (const status of [200, 429, 500]) {
+    await expect(read(missing, status)).rejects.toThrow();
+  }
+  for (const body of [
+    { ...missing, status: "OK" },
+    { ...missing, comment: missing.comment.replace("874", "875") },
+    { ...missing, comment: "Call limit exceeded" },
+    null,
+  ]) {
+    await expect(read(body)).rejects.toThrow();
+  }
 });

@@ -60,18 +60,22 @@ export function parseCodeforcesProblemset(value: unknown) {
   return { problems: [...uniqueProblems.values()], skipped, duplicates };
 }
 
-async function fetchCodeforcesJson(path: string, label: string) {
-  const response = await fetchWithTimeout(
-    `https://codeforces.com/api/${path}`,
-    {
-      timeoutMs: 20_000,
-      redirect: "error",
-      headers: {
-        "User-Agent":
-          "nudge-bot/1.0 (+https://nudge.wiki; contact@zaydkrunz.com)",
-      },
+function requestCodeforces(path: string) {
+  return fetchWithTimeout(`https://codeforces.com/api/${path}`, {
+    timeoutMs: 20_000,
+    redirect: "error",
+    headers: {
+      "User-Agent":
+        "nudge-bot/1.0 (+https://nudge.wiki; contact@zaydkrunz.com)",
     },
-  );
+  });
+}
+
+async function fetchCodeforcesJson(path: string, label: string) {
+  return readCodeforcesJson(await requestCodeforces(path), label);
+}
+
+async function readCodeforcesJson(response: Response, label: string) {
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(
@@ -199,11 +203,28 @@ export function parseContestProblems(value: unknown, contestId: number) {
 }
 
 export async function fetchContestProblems(contestId: number) {
+  const response = await requestCodeforces(
+    `contest.standings?contestId=${contestId}`,
+  );
+  return readContestProblems(response, contestId);
+}
+
+export async function readContestProblems(
+  response: Response,
+  contestId: number,
+) {
+  const label = "Codeforces standings response";
+  if (response.status === 400) {
+    const text = await readResponseTextWithLimit(response, 8192, label);
+    const error = z.object({
+      status: z.literal("FAILED"),
+      comment: z.literal(`contestId: Contest with id ${contestId} not found`),
+    });
+    if (error.safeParse(JSON.parse(text)).success) return null;
+    throw new Error(`Codeforces API returned 400: ${text.slice(0, 200)}`);
+  }
   return parseContestProblems(
-    await fetchCodeforcesJson(
-      `contest.standings?contestId=${contestId}`,
-      "Codeforces standings response",
-    ),
+    await readCodeforcesJson(response, label),
     contestId,
   );
 }
