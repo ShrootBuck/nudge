@@ -31,26 +31,13 @@ enum ReportResolution {
 /// contest row exists, and pages fall back to the contest number.
 model Contest {
   /// The Codeforces contest ID.
-  id               Int       @id
-  name             String
-  startTime        DateTime?
-  /// Last successful reconciliation with this division's standings.
-  aliasesCheckedAt DateTime?
+  id                 Int       @id
+  name               String
+  startTime          DateTime?
   standingsCheckedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
-
-/// A shared problem's position in another contest. Content belongs to Problem.
-model ProblemAlias {
-  contestId Int
-  index     String
-  problemId String
-  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
-
-  @@id([contestId, index])
-  @@unique([problemId, contestId])
 }
 
 model Problem {
@@ -84,7 +71,6 @@ model Problem {
   preparedContent Json?
 
   hints                  Hint[]
-  aliases                ProblemAlias[]
   editorial              Editorial?
   solution               Solution?
   reports                Report[]
