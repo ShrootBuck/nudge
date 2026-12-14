@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { parseContestId } from "@/lib/codeforces-problem";
+import { parseContestId, problemSlot } from "@/lib/codeforces-problem";
 import { formatContestDate } from "@/lib/contest-search";
 import { getContestNeighborhood } from "@/lib/problem-read-cache";
 import { contestDisplayName } from "@/lib/problem-social";
@@ -69,7 +69,9 @@ export async function generateMetadata({
       title: `${name} - Codeforces ${contest.id} Hints, Editorials & Solutions`,
       description: contestDescription(
         name,
-        problems.map((problem) => `${problem.index}. ${problem.name}`),
+        problems.map(
+          (problem) => `${problemSlot(problem).index}. ${problem.name}`,
+        ),
       ),
       path: `/contest/${contest.id}`,
       absoluteTitle: true,
@@ -116,8 +118,10 @@ export default async function ContestPage({ params }: ContestPageProps) {
               itemListElement: problems.map((problem, position) => ({
                 "@type": "ListItem",
                 position: position + 1,
-                name: `${problem.index}. ${problem.name}`,
-                url: absoluteUrl(`/problem/${contest.id}/${problem.index}`),
+                name: `${problemSlot(problem).index}. ${problem.name}`,
+                url: absoluteUrl(
+                  `/problem/${problem.contestId}/${problem.index}`,
+                ),
               })),
             },
           },
@@ -140,7 +144,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
 
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm text-muted-foreground">
+            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-sm text-muted-foreground">
               <span>Codeforces contest {contest.id}</span>
               {startTime && (
                 <>
@@ -154,7 +158,7 @@ export default async function ContestPage({ params }: ContestPageProps) {
                   </time>
                 </>
               )}
-            </p>
+            </div>
             <h1 className="max-w-3xl text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance">
               {name}
             </h1>

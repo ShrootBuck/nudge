@@ -10,6 +10,10 @@ import {
   problemSearchWhere,
 } from "../src/lib/problem-search";
 
+function includingAliases(slot: { contestId: number; index?: string }) {
+  return { OR: [slot, { aliases: { some: slot } }] };
+}
+
 describe("Codeforces problem identifiers", () => {
   test.each(["123A", " 123 a ", "123/A", "123 / a"])("parses %s", (input) => {
     expect(parseCodeforcesProblem(input)).toEqual({
@@ -42,10 +46,12 @@ describe("Codeforces problem identifiers", () => {
         contestId: 921,
         index: "01",
       });
-      expect(problemSearchWhere(input)).toEqual({
-        contestId: 921,
-        index: "01",
-      });
+      expect(problemSearchWhere(input)).toEqual(
+        includingAliases({
+          contestId: 921,
+          index: "01",
+        }),
+      );
       expect(normalizeProblemSearch(input)).toBe("921/01");
     }
     expect(parseProblemRouteParams({ contestId: "921", index: "01" })).toEqual({
@@ -55,7 +61,9 @@ describe("Codeforces problem identifiers", () => {
     expect(formatProblemId(921, "01")).toBe("921/01");
     expect(isSupportedCacheTag("problem:921:01")).toBe(true);
     expect(parseCodeforcesProblem("92101")).toBeNull();
-    expect(problemSearchWhere("92101")).toEqual({ contestId: 92101 });
+    expect(problemSearchWhere("92101")).toEqual(
+      includingAliases({ contestId: 92101 }),
+    );
   });
 
   test.each([
@@ -78,10 +86,12 @@ describe("Codeforces problem identifiers", () => {
 
   test("shares ID and title search behavior without truncating URLs first", () => {
     for (const input of ["2271 h12", "2271/H12", "2271h12"]) {
-      expect(problemSearchWhere(input)).toEqual({
-        contestId: 2271,
-        index: "H12",
-      });
+      expect(problemSearchWhere(input)).toEqual(
+        includingAliases({
+          contestId: 2271,
+          index: "H12",
+        }),
+      );
     }
     expect(
       normalizeProblemSearch(
@@ -94,7 +104,9 @@ describe("Codeforces problem identifiers", () => {
     expect(problemSearchWhere("Watermelon")).toEqual({
       name: { contains: "Watermelon", mode: "insensitive" },
     });
-    expect(problemSearchWhere("2147483648")).toEqual({ contestId: 0 });
+    expect(problemSearchWhere("2147483648")).toEqual(
+      includingAliases({ contestId: 0 }),
+    );
     expect(problemSearchWhere("  ")).toEqual({});
     expect(isSupportedCacheTag("problem:2147483648:A")).toBe(false);
     expect(isSupportedCacheTag("problem:921:01:extra")).toBe(false);

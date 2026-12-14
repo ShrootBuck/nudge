@@ -27,10 +27,20 @@ export function problemSearchWhere(query: string): Prisma.ProblemWhereInput {
   const value = normalizeProblemSearch(query);
   if (!value) return {};
 
-  const problem = parseSearchProblem(value);
-  if (problem) return problem;
-  if (/^\d+$/.test(value)) {
-    return { contestId: parseContestId(value) ?? 0 };
-  }
+  const slot = searchSlot(value);
+  if (slot) return { OR: [slot, { aliases: { some: slot } }] };
   return { name: { contains: value, mode: "insensitive" } };
+}
+
+function searchSlot(value: string) {
+  if (/^\d+$/.test(value)) return { contestId: parseContestId(value) ?? 0 };
+  return parseSearchProblem(value);
+}
+
+// Only a contest-specific query should relabel a canonical search result.
+export function matchingAliases(query: string) {
+  const slot = searchSlot(normalizeProblemSearch(query));
+  return slot
+    ? ({ where: slot, select: { contestId: true, index: true } } as const)
+    : false;
 }

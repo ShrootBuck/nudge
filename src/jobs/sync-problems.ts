@@ -116,6 +116,23 @@ export async function syncProblems() {
       const existingMap = new Map(
         existingProblems.map((p) => [`${p.contestId}-${p.index}`, p]),
       );
+      // The global feed can change which division owns a shared problem.
+      // Never enqueue a second write-up for an already mapped slot.
+      const missing = batch.filter(
+        (p) => !existingMap.has(`${p.contestId}-${p.index}`),
+      );
+      const aliases = missing.length
+        ? await prisma.problemAlias.findMany({
+            where: {
+              OR: missing.map(({ contestId, index }) => ({ contestId, index })),
+            },
+            select: {
+              contestId: true,
+              index: true,
+              problem: { select: { name: true } },
+            },
+          })
+        : [];
 
       for (let offset = 0; offset < batch.length; offset += writeConcurrency) {
         const results = await Promise.allSettled(
@@ -124,6 +141,16 @@ export async function syncProblems() {
             const existing = existingMap.get(key);
 
             if (!existing) {
+              const alias = aliases.find(
+                (a) => a.contestId === p.contestId && a.index === p.index,
+              );
+              if (alias) {
+                if (alias.problem.name !== p.name)
+                  throw new Error(
+                    `Problem ${key} conflicts with an existing alias`,
+                  );
+                return "unchanged" as const;
+              }
               const result = await prisma.problem.create({
                 data: {
                   ...problemCreateData(pipelineStateData("IDLE")),

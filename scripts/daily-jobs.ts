@@ -1,5 +1,6 @@
 import { reportDigest } from "../src/jobs/report-digest";
 import { syncContests } from "../src/jobs/sync-contests";
+import { syncProblemAliases } from "../src/jobs/sync-problem-aliases";
 import { syncProblems } from "../src/jobs/sync-problems";
 import { prisma } from "../src/lib/prisma";
 
@@ -23,11 +24,16 @@ try {
         );
         return;
       }
+      if (process.argv.includes("--aliases-only")) {
+        console.log("sync-problem-aliases", await syncProblemAliases(60));
+        return;
+      }
       let failed = false;
       for (const [name, run] of [
         ["sync-problems", syncProblems],
         ["sync-contests", syncContests],
         ["report-digest", reportDigest],
+        ["sync-problem-aliases", syncProblemAliases],
       ] as const) {
         try {
           console.log(name, await run());

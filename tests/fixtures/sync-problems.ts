@@ -15,6 +15,7 @@ const problems = Array.from({ length: 101 }, (_, i) => ({
 let reads = 0;
 let activeWrites = 0;
 let maxActiveWrites = 0;
+let includeAlias = false;
 let failRead = true;
 let failWrite = false;
 const invalidations: string[][] = [];
@@ -40,6 +41,12 @@ mock.module("../../src/lib/cache-revalidate", () => ({
 }));
 mock.module("../../src/lib/prisma", () => ({
   prisma: {
+    problemAlias: {
+      findMany: async () =>
+        includeAlias
+          ? [{ contestId: 50, index: "01", problem: { name: "Problem 49" } }]
+          : [],
+    },
     problem: {
       findMany: async () => {
         if (++reads === 2 && failRead) throw new Error("Database read failed");
@@ -82,5 +89,13 @@ invalidations.length = 0;
 await assert.rejects(task.run(), /1 failed upserts/);
 assert.equal(invalidations[0].length, 101);
 assert.ok(invalidations[0].includes("problem:101:01"));
+assert.ok(!invalidations[0].includes("problem:50:01"));
+
+failWrite = false;
+invalidations.length = 0;
+includeAlias = true;
+const result = await task.run();
+assert.equal(result.created, 100);
+assert.equal(result.unchanged, 1);
 assert.ok(!invalidations[0].includes("problem:50:01"));
 console.log("ok");

@@ -18,6 +18,12 @@ bun run dev
 
 Open [localhost:3000](http://localhost:3000). Run `bun run check` for lint, type checking, and tests. For database changes and production releases, follow the [migration and deployment guide](AGENTS.md#database-changes-and-deployment).
 
+## Shared contest problems
+
+Codeforces can list a shared problem under just one division in the global catalog. Nudge keeps a single write-up and uses each division's standings to map the other problem ID to it. Contest pages and ID searches display the local index and link to the original write-up.
+
+After the catalog sync, `bun run jobs:daily` checks up to 24 paired contests per run, starting with unchecked rounds and revisiting successful checks after 90 days. To accelerate a backfill on a synced database, `bun run jobs:daily --aliases-only` checks up to 60 contests under the same lock. It skips the other jobs and reports how many checks remain. Ambiguous matches fail the affected check and preserve existing aliases.
+
 ## Generate hints and solutions
 
 The worker repairs confirmed incorrect answers first, then fills missing problems by descending contest ID and ascending problem index. Once those are covered, it refreshes published answers queued by admins, oldest first. Automatic runs stop after three attempts or an unsolvable verdict.

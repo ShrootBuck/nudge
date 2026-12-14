@@ -31,12 +31,25 @@ enum ReportResolution {
 /// contest row exists, and pages fall back to the contest number.
 model Contest {
   /// The Codeforces contest ID.
-  id        Int       @id
-  name      String
-  startTime DateTime?
+  id               Int       @id
+  name             String
+  startTime        DateTime?
+  /// Last successful reconciliation with this division's standings.
+  aliasesCheckedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// A shared problem's position in another contest. Content belongs to Problem.
+model ProblemAlias {
+  contestId Int
+  index     String
+  problemId String
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([contestId, index])
+  @@unique([problemId, contestId])
 }
 
 model Problem {
@@ -70,6 +83,7 @@ model Problem {
   preparedContent Json?
 
   hints                  Hint[]
+  aliases                ProblemAlias[]
   editorial              Editorial?
   solution               Solution?
   reports                Report[]
@@ -98,9 +112,9 @@ model AiGenerationUsage {
 }
 
 model Hint {
-  id      String @id @default(cuid())
+  id      String  @id @default(cuid())
   order   Int
-  content String @db.Text
+  content String  @db.Text
   /// Model-written label shown while the hint is collapsed. Null falls back to a positional label.
   title   String?
 

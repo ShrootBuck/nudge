@@ -19,12 +19,16 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
-import { formatProblemId } from "@/lib/codeforces-problem";
+import {
+  type CodeforcesProblemId,
+  problemLabel,
+} from "@/lib/codeforces-problem";
 
 export type ProblemListItem = {
   id: string;
   contestId: number;
   index: string;
+  aliases?: CodeforcesProblemId[];
   name: string;
   rating: number | null;
   tags: string[];
@@ -69,11 +73,11 @@ export function ProblemList({
               }
             >
               <ItemMedia className="hidden w-16 justify-start self-start font-mono text-xs text-muted-foreground sm:flex">
-                {formatProblemId(problem.contestId, problem.index)}
+                {problemLabel(problem)}
               </ItemMedia>
               <ItemContent className="min-w-0">
                 <span className="font-mono text-xs text-muted-foreground sm:hidden">
-                  {formatProblemId(problem.contestId, problem.index)}
+                  {problemLabel(problem)}
                 </span>
                 <ItemTitle className="line-clamp-none flex! flex-wrap gap-x-2.5 gap-y-1 text-[15px]">
                   <span>{problem.name}</span>

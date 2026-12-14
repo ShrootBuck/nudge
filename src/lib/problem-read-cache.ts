@@ -10,7 +10,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { summarizeProblems } from "@/lib/problem-data";
 import { completedContentWhere, problemWhere } from "@/lib/problem-pipeline-db";
-import { problemSearchWhere } from "@/lib/problem-search";
+import { matchingAliases, problemSearchWhere } from "@/lib/problem-search";
 import type { ProblemSocialData } from "@/lib/problem-social";
 
 function listableWhere() {
@@ -38,7 +38,7 @@ export async function getProblemData() {
       _count: { _all: true, generationTotalTokens: true },
       _sum: { generationTotalTokens: true },
     }),
-    prisma.problem.groupBy({ by: ["contestId"], where }),
+    getListableContests(),
   ]);
   return {
     ...summarizeProblems(groups),
@@ -142,6 +142,7 @@ export type ContestProblemLink = {
   id: string;
   contestId: number;
   index: string;
+  aliases: { contestId: number; index: string }[];
   name: string;
   rating: number | null;
   tags: string[];
@@ -157,12 +158,25 @@ export type ContestNeighborhood = {
   next: ContestSummary | null;
 };
 
-async function contestNames(ids: number[]) {
-  const contests = await prisma.contest.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, name: true },
-  });
-  return new Map(contests.map((contest) => [contest.id, contest.name]));
+async function nearestContestId(id: number, direction: "older" | "newer") {
+  const older = direction === "older";
+  const contestId = older ? { lt: id } : { gt: id };
+  const orderBy = { contestId: older ? "desc" : "asc" } as const;
+  const select = { contestId: true };
+  const [direct, shared] = await Promise.all([
+    prisma.problem.findFirst({
+      where: { ...listableWhere(), contestId },
+      orderBy,
+      select,
+    }),
+    prisma.problemAlias.findFirst({
+      where: { problem: listableWhere(), contestId },
+      orderBy,
+      select,
+    }),
+  ]);
+  if (!direct || !shared) return direct?.contestId ?? shared?.contestId;
+  return (older ? Math.max : Math.min)(direct.contestId, shared.contestId);
 }
 
 /** A contest's published problems and the nearest contests with published problems. */
@@ -174,9 +188,12 @@ export async function getContestNeighborhood(
   cacheLife("days");
   cacheTag(contestTag(contestId));
 
-  const [problems, previous, next, contest] = await Promise.all([
+  const [problems, aliases, previous, next, contest] = await Promise.all([
     prisma.problem.findMany({
-      where: { AND: [listableWhere(), { contestId }] },
+      where: {
+        ...listableWhere(),
+        OR: [{ contestId }, { aliases: { some: { contestId } } }],
+      },
       select: {
         id: true,
         contestId: true,
@@ -187,39 +204,60 @@ export async function getContestNeighborhood(
         reviewStatus: true,
       },
     }),
-    // Lower IDs are older contests.
-    prisma.problem.findFirst({
-      where: { AND: [listableWhere(), { contestId: { lt: contestId } }] },
-      orderBy: { contestId: "desc" },
-      select: { contestId: true },
+    prisma.problemAlias.findMany({
+      where: { contestId },
+      select: {
+        problemId: true,
+        index: true,
+        problem: { select: { contestId: true, index: true } },
+      },
     }),
-    prisma.problem.findFirst({
-      where: { AND: [listableWhere(), { contestId: { gt: contestId } }] },
-      orderBy: { contestId: "asc" },
-      select: { contestId: true },
-    }),
+    nearestContestId(contestId, "older"),
+    nearestContestId(contestId, "newer"),
     prisma.contest.findUnique({
       where: { id: contestId },
       select: { name: true, startTime: true },
     }),
   ]);
 
-  const neighborIds = [previous?.contestId, next?.contestId].filter(
+  // Track unpublished targets too, so publishing or reviewing the canonical
+  // write-up refreshes both rounds without evicting every other contest.
+  const slots = new Map<string, string>();
+  for (const { problemId, index, problem } of aliases) {
+    slots.set(problemId, index);
+    cacheTag(
+      contestTag(problem.contestId),
+      problemTag(problem.contestId, problem.index),
+    );
+  }
+  const neighborIds = [previous, next].filter(
     (id): id is number => id !== undefined,
   );
-  const names = await contestNames(neighborIds);
-  const summary = (id: number | undefined): ContestSummary | null =>
-    id === undefined ? null : { id, name: names.get(id) ?? null };
+  const neighbors = await prisma.contest.findMany({
+    where: { id: { in: neighborIds } },
+    select: { id: true, name: true },
+  });
+  const summary = (id: number | undefined) =>
+    id === undefined
+      ? null
+      : (neighbors.find((n) => n.id === id) ?? { id, name: null });
+  const localIndex = (p: { id: string; index: string }) =>
+    slots.get(p.id) ?? p.index;
 
   return {
     contest: { id: contestId, name: contest?.name ?? null },
     startTime: contest?.startTime ?? null,
     // Codeforces indexes sort naturally: A, B, C1, C2, ..., 01, 02.
-    problems: problems.sort((a, b) =>
-      a.index.localeCompare(b.index, "en", { numeric: true }),
-    ),
-    previous: summary(previous?.contestId),
-    next: summary(next?.contestId),
+    problems: problems
+      .sort((a, b) =>
+        localIndex(a).localeCompare(localIndex(b), "en", { numeric: true }),
+      )
+      .map((p) => ({
+        ...p,
+        aliases: slots.has(p.id) ? [{ contestId, index: localIndex(p) }] : [],
+      })),
+    previous: summary(previous),
+    next: summary(next),
   };
 }
 
@@ -231,31 +269,56 @@ export async function getListableContests() {
   cacheTag(PROBLEM_LIST_TAG);
   cacheTag(CONTEST_LIST_TAG);
 
-  const rows = await prisma.problem.groupBy({
-    by: ["contestId"],
-    where: listableWhere(),
-    _count: { _all: true },
-    orderBy: { contestId: "desc" },
-  });
+  const [direct, shared] = await Promise.all([
+    prisma.problem.groupBy({
+      by: ["contestId"],
+      where: listableWhere(),
+      _count: { _all: true },
+    }),
+    prisma.problemAlias.groupBy({
+      by: ["contestId"],
+      where: { problem: listableWhere() },
+      _count: { _all: true },
+    }),
+  ]);
+  const counts = new Map<number, number>();
+  for (const row of [...direct, ...shared]) {
+    counts.set(
+      row.contestId,
+      (counts.get(row.contestId) ?? 0) + row._count._all,
+    );
+  }
+  const ids = [...counts.keys()].sort((a, b) => b - a);
   const contests = new Map(
     (
       await prisma.contest.findMany({
-        where: { id: { in: rows.map((row) => row.contestId) } },
+        where: { id: { in: ids } },
         select: { id: true, name: true, startTime: true },
       })
     ).map((contest) => [contest.id, contest]),
   );
-  return rows.map((row) => ({
-    id: row.contestId,
-    name: contests.get(row.contestId)?.name ?? null,
-    startTime: contests.get(row.contestId)?.startTime ?? null,
-    problemCount: row._count._all,
+  return ids.map((id) => ({
+    id,
+    name: contests.get(id)?.name ?? null,
+    startTime: contests.get(id)?.startTime ?? null,
+    problemCount: counts.get(id) ?? 0,
   }));
 }
 
 export type ListableContest = Awaited<
   ReturnType<typeof getListableContests>
 >[number];
+
+export async function getAliasTarget(contestId: number, index: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(problemTag(contestId, index));
+  const alias = await prisma.problemAlias.findUnique({
+    where: { contestId_index: { contestId, index } },
+    select: { problem: { select: { contestId: true, index: true } } },
+  });
+  return alias?.problem ?? null;
+}
 
 export async function getProblemSocialData(
   contestId: number,
@@ -292,7 +355,8 @@ export async function getProblemSocialData(
 
   if (!problem) {
     cacheLife("minutes");
-    return null;
+    const target = await getAliasTarget(contestId, index);
+    return target ? getProblemSocialData(target.contestId, target.index) : null;
   }
 
   if (problem.runState === "SUCCEEDED") {
@@ -336,6 +400,7 @@ export async function getCachedProblemSearchResults(query: string) {
     ],
     select: {
       id: true,
+      aliases: matchingAliases(query),
       contestId: true,
       index: true,
       name: true,

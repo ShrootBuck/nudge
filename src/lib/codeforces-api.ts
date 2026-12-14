@@ -158,3 +158,38 @@ export async function fetchCodeforcesContests() {
     ),
   );
 }
+
+// Standings for public non-gym rounds require the bare contestId, even for
+// anonymous requests. The rows can be large. Keep only the problem list.
+export function parseContestProblems(value: unknown, contestId: number) {
+  const { result } = z
+    .object({
+      status: z.literal("OK"),
+      result: z.object({
+        contest: z.object({
+          id: z.literal(contestId),
+          phase: z.literal("FINISHED"),
+        }),
+        problems: z.array(codeforcesProblemSchema).min(1).max(500),
+      }),
+    })
+    .parse(value);
+  const indexes = new Set<string>();
+  for (const problem of result.problems) {
+    if (problem.contestId !== contestId || indexes.has(problem.index)) {
+      throw new Error(`Inconsistent standings for contest ${contestId}`);
+    }
+    indexes.add(problem.index);
+  }
+  return result.problems;
+}
+
+export async function fetchContestProblems(contestId: number) {
+  return parseContestProblems(
+    await fetchCodeforcesJson(
+      `contest.standings?contestId=${contestId}`,
+      "Codeforces standings response",
+    ),
+    contestId,
+  );
+}

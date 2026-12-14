@@ -12,7 +12,7 @@ import {
   getAvailableProblemTags,
   getListableProblemRoutes,
 } from "@/lib/problem-read-cache";
-import { normalizeProblemSearch } from "@/lib/problem-search";
+import { matchingAliases, normalizeProblemSearch } from "@/lib/problem-search";
 import { JsonLd, websiteJsonLd } from "@/lib/structured-data";
 import { CatalogSkeleton } from "./catalog-skeleton";
 import { LuckyButton } from "./lucky-button";
@@ -181,6 +181,7 @@ async function getHomePageData({
     take: PAGE_SIZE,
     select: {
       id: true,
+      aliases: matchingAliases(query),
       contestId: true,
       index: true,
       name: true,
