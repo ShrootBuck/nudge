@@ -22,11 +22,15 @@ export function validateGenerationApiConfiguration() {
   siteApiAuthorization();
 }
 
-async function requestGenerationApi(body?: GenerationRequest) {
+async function requestGenerationApi(
+  body?: GenerationRequest,
+  signal?: AbortSignal,
+) {
   const url = siteApiUrl("/api/generation");
   const authorization = siteApiAuthorization();
   for (let attempt = 0; ; attempt++) {
     try {
+      const timeout = AbortSignal.timeout(45_000);
       const response = await fetch(url, {
         method: body ? "POST" : "GET",
         headers: {
@@ -36,7 +40,7 @@ async function requestGenerationApi(body?: GenerationRequest) {
         body: body ? JSON.stringify(body) : undefined,
         redirect: "error",
         cache: "no-store",
-        signal: AbortSignal.timeout(45_000),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
       if (!response.ok) {
         const details =
@@ -52,6 +56,7 @@ async function requestGenerationApi(body?: GenerationRequest) {
       }
       return await response.json();
     } catch (error) {
+      signal?.throwIfAborted();
       if (
         attempt >= 2 ||
         (error instanceof GenerationApiError && !error.retryable)
@@ -62,10 +67,10 @@ async function requestGenerationApi(body?: GenerationRequest) {
   }
 }
 
-export async function previewNextGeneration() {
+export async function previewNextGeneration(signal?: AbortSignal) {
   return generationSelectionSchema
     .nullable()
-    .parse(await requestGenerationApi());
+    .parse(await requestGenerationApi(undefined, signal));
 }
 
 export async function claimNextGeneration() {

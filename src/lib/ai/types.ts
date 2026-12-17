@@ -25,9 +25,15 @@ export type StructuredResponse = {
   totalTokens: number | null;
 };
 
+export type GenerationProgress =
+  | { type: "stage" | "warning"; message: string }
+  | { type: "tool"; name: string }
+  | { type: "tokens"; total: number };
+
 export type GenerateOptions = {
   systemPrompt: string;
   userPrompt: UserPromptInput;
   outputSchema: OutputSchema;
   abortSignal?: AbortSignal;
+  onProgress?: (event: GenerationProgress) => void;
 };

@@ -20,6 +20,7 @@ export type StructuredResponseGenerator = (
   options: GenerateOptions,
 ) => Promise<StructuredResponse>;
 export type GenerationLogger = {
+  progress?: GenerateOptions["onProgress"];
   info(message: string, properties?: Record<string, unknown>): void;
   warn(message: string, properties?: Record<string, unknown>): void;
   error(message: string, properties?: Record<string, unknown>): void;
@@ -63,6 +64,7 @@ export async function executeProblemGeneration({
       userPrompt: buildPrompt(problem),
       outputSchema: problemOutputSchema,
       abortSignal,
+      onProgress: log.progress,
     });
   } catch (error) {
     const reason = `Generation failed for ${label}: ${toErrorMessage(error)}`;
@@ -81,7 +83,10 @@ export async function executeProblemGeneration({
     log.error(reason);
     return await failGeneration(claimId, reason);
   }
-  log.info(`${label} transcript: ${response.transcriptPath}`);
+  log.info(`${label} transcript: ${response.transcriptPath}`, {
+    transcriptPath: response.transcriptPath,
+    totalTokens: response.totalTokens,
+  });
   let transcriptUrl: string;
   try {
     transcriptUrl = await publishGenerationTranscript({
@@ -90,7 +95,7 @@ export async function executeProblemGeneration({
       responseId: response.responseId,
       transcriptPath: response.transcriptPath,
     });
-    log.info(`${label} transcript URL: ${transcriptUrl}`);
+    log.info(`${label} transcript URL: ${transcriptUrl}`, { transcriptUrl });
   } catch (error) {
     const reason = `Could not publish the generation transcript for ${label}: ${toErrorMessage(error)}`;
     log.error(reason);

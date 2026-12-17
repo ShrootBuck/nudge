@@ -32,10 +32,17 @@ Run the worker on macOS or Linux with a GNU C++ compiler, Python 3, curl, and Po
 2. Connect your provider with `bun run opencode -- auth login`. Run `bun run models` to list providers, then `bun run models <provider>` to see their models.
 3. Copy [nudge.config.example.json](nudge.config.example.json) to `nudge.config.json`. Run `bun run models <provider>/<model>` and use the config it prints to select a compatible model and reasoning variant.
 
+In a terminal, run `bun run opencode:next` to open the [OpenTUI](https://opentui.com/docs/) dashboard. It checks OpenCode and previews the next problem. The preview doesn't reserve it. Type the batch size, press **Tab** to set parallel jobs, and press **Enter** to start. Both fields default to one. Use **← / →** to adjust a value, **r** to refresh the preview, or **q** to leave.
+
+Pass a count to skip setup and start immediately. Redirected input or output uses plain logs and defaults to one generation.
+
 ```sh
-bun run opencode:next -- --dry-run       # Check config and preview the next problem
-bun run opencode:next                   # Generate one problem
+bun run opencode:next -- 1               # Start one generation
 bun run opencode:next -- 10 --parallel 2 # Generate ten, two at a time
+bun run opencode:next -- --dry-run       # Check config and preview only
+bun run opencode:next -- 10 --plain      # Stream logs in a terminal
 ```
 
-During a batch, press **p** to pause or resume new claims, **q** to finish active jobs and exit, or **Ctrl+C** to interrupt. If a result upload fails after retries, run the printed `opencode:resume` command to upload the saved result.
+The dashboard follows the newest active job. Select a job with **↑ / ↓** or a click, scroll its activity with **Page Up / Page Down**, and press **End** to follow live work again. The progress bar counts finished attempts. Token counts update as OpenCode reports usage.
+
+Press **p** to pause or resume new claims, **q** to finish claimed jobs and exit, or **Ctrl+C** to interrupt. Results and errors stay in your terminal after the dashboard closes. If a result upload fails after retries, run the printed `opencode:resume` command to upload the saved result.

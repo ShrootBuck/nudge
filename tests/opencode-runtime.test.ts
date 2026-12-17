@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { SessionTransferData } from "@opencode/client";
 import exampleConfig from "../nudge.config.example.json";
 import manifest from "../package.json";
+import type { GenerationProgress } from "../src/lib/ai";
 import { parseOpenCodeGenerationConfig } from "../src/lib/ai/config";
 import {
   buildOpenCodeRuntimeConfig,
@@ -175,14 +176,27 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
           if (code === 0) cliBytes = output;
           return remove(input, options);
         };
+        const activity: GenerationProgress[] = [];
         const result = await runtime.generate({
           systemPrompt:
             "Nudge test instruction: submit valid learning content.",
           userPrompt: "Return sample learning content.",
           outputSchema: problemOutputSchema,
           abortSignal: AbortSignal.timeout(20_000),
+          onProgress: (event) => activity.push(event),
         });
         transcriptPath = result.transcriptPath;
+        expect(activity).toContainEqual({
+          type: "tool",
+          name: STRUCTURED_OUTPUT_TOOL,
+        });
+        const usage = activity.findLast((event) => event.type === "tokens");
+        if (!usage) throw new Error("Missing live token usage");
+        expect(result.totalTokens).toBe(usage.total);
+        expect(activity.at(-1)).toEqual({
+          type: "stage",
+          message: "Exporting",
+        });
         expect(JSON.parse(result.outputText)).toEqual(validContent);
         expect(result.transcriptWarning).toBeUndefined();
         if (!transcriptPath) throw new Error("Missing transcript");
@@ -274,15 +288,20 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
         const generate = runtime.generate;
         const results = await Promise.allSettled(
           markers.map(async (marker) => {
+            const tools: string[] = [];
             const result = await generate({
               systemPrompt: "Submit the result.",
               userPrompt: marker,
               outputSchema: problemOutputSchema,
               abortSignal: AbortSignal.timeout(25_000),
+              onProgress: (event) => {
+                if (event.type === "tool") tools.push(event.name);
+              },
             });
             if (!result.transcriptPath)
               throw new Error("Missing job transcript");
             transcripts.push(result.transcriptPath);
+            expect(tools).toEqual([STRUCTURED_OUTPUT_TOOL]);
             expect(JSON.parse(result.outputText).reason).toBe(marker);
           }),
         );

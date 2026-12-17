@@ -132,6 +132,53 @@ function totalTokenCount(tokens: TokenUsageInfo) {
   return Number.isSafeInteger(total) && total >= 0 ? total : null;
 }
 
+// The client multiplexes subscriptions over one connection. Only forward
+// activity labels and usage for this job, never prompt text or tool arguments.
+async function watchSession(
+  client: OpenCodeClient,
+  sessionId: string,
+  signal: AbortSignal,
+  report: NonNullable<GenerateOptions["onProgress"]>,
+) {
+  const events = client.event.subscribe({
+    signal,
+    types: [
+      "session.step.started",
+      "session.reasoning.started",
+      "session.text.started",
+      "session.tool.input.started",
+      "session.retry.scheduled",
+      "session.usage.updated",
+    ],
+  });
+  for await (const event of events) {
+    if (event.type === "server.connected" || event.data.sessionID !== sessionId)
+      continue;
+    switch (event.type) {
+      case "session.usage.updated": {
+        const total = totalTokenCount(event.data.tokens);
+        if (total !== null) report({ type: "tokens", total });
+        break;
+      }
+      case "session.tool.input.started":
+        report({ type: "tool", name: event.data.name });
+        break;
+      case "session.retry.scheduled":
+        report({ type: "stage", message: `Retry ${event.data.attempt}` });
+        break;
+      case "session.step.started":
+        report({ type: "stage", message: "Generating" });
+        break;
+      case "session.reasoning.started":
+        report({ type: "stage", message: "Reasoning" });
+        break;
+      case "session.text.started":
+        report({ type: "stage", message: "Writing" });
+        break;
+    }
+  }
+}
+
 function structuredSubmission(session: SessionTransferData) {
   for (const message of session.messages.toReversed()) {
     if (message.type !== "assistant") continue;
@@ -357,6 +404,7 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
       join(tmpdir(), "nudge-opencode-generation-"),
     );
     const generationAbort = createGenerationAbort(options.abortSignal);
+    const activity = new AbortController();
     let sessionId: string | null = null;
     let transcriptPath: string | null = null;
     let abortPromise: Promise<void> | null = null;
@@ -420,6 +468,21 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
         { signal: generationAbort.signal },
       );
       sessionId = session.id;
+      if (options.onProgress) {
+        void watchSession(
+          this.instance.client,
+          sessionId,
+          activity.signal,
+          options.onProgress,
+        ).catch(() => {
+          // The event stream is optional. session.wait and export own the result.
+          if (!activity.signal.aborted)
+            options.onProgress?.({
+              type: "warning",
+              message: "Live activity disconnected",
+            });
+        });
+      }
       generationAbort.signal.addEventListener("abort", abortSession, {
         once: true,
       });
@@ -430,6 +493,7 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
         abortSignal: generationAbort.signal,
       });
       const request = { signal: generationAbort.signal };
+      options.onProgress?.({ type: "stage", message: "Generating" });
       await this.instance.client.session.prompt(
         { sessionID: sessionId, ...input },
         request,
@@ -459,6 +523,8 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
         );
       }
       generationAbort.signal.throwIfAborted();
+      activity.abort();
+      options.onProgress?.({ type: "stage", message: "Exporting" });
       transcriptPath = await captureTranscript(exported);
       generationAbort.signal.throwIfAborted();
       if (!exported) throw new Error("OpenCode returned no session transcript");
@@ -478,6 +544,7 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
         cause: error,
       });
     } finally {
+      activity.abort();
       generationAbort.signal.removeEventListener("abort", abortSession);
       generationAbort.dispose();
       await abortPromise;
@@ -498,9 +565,10 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
           { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
         )
         .catch((error: unknown) => {
-          console.warn(
-            `Could not evict OpenCode location ${workingDirectory}: ${describeError(error)}`,
-          );
+          const message = `Could not evict OpenCode location ${workingDirectory}: ${describeError(error)}`;
+          if (options.onProgress)
+            options.onProgress({ type: "warning", message });
+          else console.warn(message);
         });
       await rm(workingDirectory, { recursive: true, force: true });
     }
