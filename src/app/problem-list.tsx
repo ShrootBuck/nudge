@@ -84,11 +84,9 @@ export function ProblemList({
                     </Badge>
                   )}
                 </ItemTitle>
-                {problem.tags.length > 0 && (
-                  <ItemDescription className="text-xs">
-                    {problem.tags.join(", ")}
-                  </ItemDescription>
-                )}
+                <ItemDescription className="min-h-lh text-xs">
+                  {problem.tags.join(", ")}
+                </ItemDescription>
               </ItemContent>
               <ItemActions className="self-start">
                 <RatingMark rating={problem.rating} />

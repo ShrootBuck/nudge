@@ -122,7 +122,12 @@ export function ProblemMetaRow({
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
       {items.map((item, i) => (
         <Fragment key={item.key}>
-          {i > 0 && <Separator orientation="vertical" className="h-3.5" />}
+          {i > 0 && (
+            <Separator
+              orientation="vertical"
+              className="h-3.5 data-vertical:self-center"
+            />
+          )}
           {item.node}
         </Fragment>
       ))}
