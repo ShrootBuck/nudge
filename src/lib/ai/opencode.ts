@@ -138,11 +138,13 @@ async function watchSession(
   client: OpenCodeClient,
   sessionId: string,
   signal: AbortSignal,
+  onIdle: () => void,
   report: NonNullable<GenerateOptions["onProgress"]>,
 ) {
   const events = client.event.subscribe({
     signal,
     types: [
+      "session.idle",
       "session.step.started",
       "session.reasoning.started",
       "session.text.started",
@@ -155,6 +157,9 @@ async function watchSession(
     if (event.type === "server.connected" || event.data.sessionID !== sessionId)
       continue;
     switch (event.type) {
+      case "session.idle":
+        onIdle();
+        break;
       case "session.usage.updated": {
         const total = totalTokenCount(event.data.tokens);
         if (total !== null) report({ type: "tokens", total });
@@ -468,11 +473,13 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
         { signal: generationAbort.signal },
       );
       sessionId = session.id;
+      let idle = Promise.withResolvers<void>();
       if (options.onProgress) {
         void watchSession(
           this.instance.client,
           sessionId,
           activity.signal,
+          () => idle.resolve(),
           options.onProgress,
         ).catch(() => {
           // The event stream is optional. session.wait and export own the result.
@@ -509,11 +516,15 @@ export class LocalOpenCodeRuntime implements OpenCodeRuntime {
           request,
         );
         assertSuccessfulSession(exported);
+        // The event stream can lag behind the session export.
+        if (options.onProgress)
+          await Promise.race([idle.promise, Bun.sleep(500)]);
         if (
           structuredSubmission(exported) ||
           attempt === STRUCTURED_OUTPUT_RETRIES
         )
           break;
+        idle = Promise.withResolvers<void>();
         await this.instance.client.session.prompt(
           {
             sessionID: sessionId,
