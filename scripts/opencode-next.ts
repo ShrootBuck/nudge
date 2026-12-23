@@ -48,7 +48,7 @@ function candidateSummary(
   return `${toProblemLabel(problem)} — ${problem.name} (${selectionReason}, ${problem.generationAttempts} attempt${problem.generationAttempts === 1 ? "" : "s"})\n      ${url}`;
 }
 
-function printJob(job: GenerationJob) {
+function printJob(job: GenerationJob, mode: "full" | "issues" = "full") {
   const { result, label, finishedAt } = job;
   if (!result || !finishedAt) return;
   for (const warning of job.warnings) {
@@ -61,6 +61,7 @@ function printJob(job: GenerationJob) {
     print("FAIL", `${label}: ${result.error}`);
     return;
   }
+  if (mode === "issues") return;
   const { contestId, index } = job.claim.problem;
   const tokens =
     result.totalTokens != null
@@ -206,7 +207,10 @@ async function main() {
     process.off("SIGTERM", onSigterm);
     await dashboard?.close();
     if (batch) {
-      if (dashboard) for (const job of batch.jobs) printJob(job);
+      if (dashboard) {
+        const mode = batch.settings.runCount === 1 ? "full" : "issues";
+        for (const job of batch.jobs) printJob(job, mode);
+      }
       printSummary(batch);
       if (batch.failed && !signal.aborted) process.exitCode = 1;
     }
