@@ -3,6 +3,7 @@ import type { OpenCodePreflight } from "../../src/lib/ai/opencode";
 import { toProblemLabel } from "../../src/lib/generate-content/execution";
 import type { GenerationClaim } from "../../src/lib/generation-contract";
 import { cfProblemsetUrl } from "../../src/lib/utils";
+import { useLinkClick } from "./use-link-click";
 
 export const color = {
   base: "#11151c",
@@ -79,11 +80,13 @@ export function Problem({
   tags?: boolean;
 }) {
   const url = cfProblemsetUrl(problem.contestId, problem.index);
+  const linkClick = useLinkClick();
   return (
     <box flexShrink={0}>
       <box flexDirection="row" gap={2} height={1}>
         <text
           fg={color.text}
+          {...linkClick}
           flexGrow={1}
           flexShrink={1}
           truncate

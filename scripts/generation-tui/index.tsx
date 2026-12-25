@@ -26,8 +26,8 @@ export async function openDashboard(
 
   renderer.keyInput.on("keypress", (key) => {
     if (key.ctrl && key.name === "c") interrupt();
-    if (!key.ctrl && !key.meta && key.name === "q") {
-      if (batch) batch.gate.stop();
+    if (!key.ctrl && !key.meta && key.name === "q" && !key.repeated) {
+      if (batch) batch.gate.toggleQuit();
       else controller.abort();
     }
   });

@@ -4,24 +4,44 @@ import { emitKeypressEvents } from "node:readline";
 export class BatchGate {
   paused = false;
   stopped = false;
+  quitting = false;
   private wake: (() => void) | undefined;
 
   togglePause() {
-    if (this.stopped) return;
+    if (this.stopped || this.quitting) return;
     this.paused = !this.paused;
     this.wake?.();
   }
 
+  toggleQuit() {
+    if (this.stopped) return;
+    this.quitting = !this.quitting;
+    this.wake?.();
+  }
+
+  onIdle() {
+    if (this.quitting) this.wake?.();
+  }
+
   stop() {
+    this.quitting = false;
     this.stopped = true;
     this.wake?.();
   }
 
-  async waitForNext(signal: AbortSignal) {
+  async waitForNext(signal: AbortSignal, isIdle: () => boolean) {
     const wake = () => this.wake?.();
     signal.addEventListener("abort", wake);
     try {
-      while (this.paused && !this.stopped && !signal.aborted) {
+      while (
+        (this.paused || this.quitting) &&
+        !this.stopped &&
+        !signal.aborted
+      ) {
+        if (this.quitting && isIdle()) {
+          this.stop();
+          break;
+        }
         await new Promise<void>((resolve) => {
           this.wake = resolve;
         });
@@ -52,7 +72,13 @@ export function attachBatchKeyboard(
   ) => {
     if (key.ctrl && key.name === "c") {
       interrupt();
-    } else if (!key.ctrl && !key.meta && key.name === "p" && !gate.stopped) {
+    } else if (
+      !key.ctrl &&
+      !key.meta &&
+      key.name === "p" &&
+      !gate.stopped &&
+      !gate.quitting
+    ) {
       gate.togglePause();
       log(
         gate.paused
@@ -60,8 +86,14 @@ export function attachBatchKeyboard(
           : "Resumed. New generations may start.",
       );
     } else if (!key.ctrl && !key.meta && key.name === "q" && !gate.stopped) {
-      gate.stop();
-      log("Stopping after all claimed generations finish and save.");
+      gate.toggleQuit();
+      log(
+        gate.quitting
+          ? "Finishing active jobs. Press q to cancel quit."
+          : gate.paused
+            ? "Quit canceled. Claims remain paused."
+            : "Quit canceled. Resuming claims.",
+      );
     }
   };
   input.on("keypress", onKey);

@@ -11,6 +11,7 @@ import {
   Problem,
   spinner,
 } from "./theme";
+import { useLinkClick } from "./use-link-click";
 
 function elapsed(ms: number) {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -38,7 +39,7 @@ function jobStatus(job: GenerationJob, now: number) {
 function status(batch: GenerationBatch) {
   if (batch.signal.aborted) return "Interrupting";
   if (batch.finishedAt) return batch.failed ? "Failed" : "Finished";
-  if (batch.gate.stopped) return "Finishing";
+  if (batch.gate.stopped || batch.gate.quitting) return "Finishing";
   if (batch.exhausted) return "Queue empty";
   if (batch.gate.paused) return "Claims paused";
   return "Running";
@@ -213,6 +214,7 @@ function Inspector({
   target: string;
 }) {
   const log = useRef<ScrollBoxRenderable>(null);
+  const linkClick = useLinkClick();
   const { problem, selectionReason } = job.claim;
   const state = jobStatus(job, now);
   useKeyboard((key) => {
@@ -230,7 +232,13 @@ function Inspector({
     >
       <Problem problem={problem} tags={!compact} />
       {!compact && (
-        <text fg={color.dim} truncate wrapMode="none" flexShrink={0}>
+        <text
+          {...linkClick}
+          fg={color.dim}
+          truncate
+          wrapMode="none"
+          flexShrink={0}
+        >
           {selectionReason} · attempt {problem.generationAttempts}
           {"  ·  "}
           <a
@@ -398,10 +406,10 @@ export function Monitor({
         {!compact && <Hint keys="PgUp/Dn" label="log" />}
         {!gate.stopped && !batch.signal.aborted && (
           <>
-            {multiple && (
+            {multiple && !gate.quitting && (
               <Hint keys="p" label={gate.paused ? "resume" : "pause"} />
             )}
-            <Hint keys="q" label="finish" />
+            <Hint keys="q" label={gate.quitting ? "cancel quit" : "finish"} />
           </>
         )}
         <Hint keys="Ctrl+C" label="abort" />

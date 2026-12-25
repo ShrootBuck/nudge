@@ -163,7 +163,8 @@ export class GenerationBatch {
     try {
       for (let position = 1; position <= runCount; position++) {
         if (running.size >= parallel) await Promise.race(running);
-        if (!(await this.gate.waitForNext(this.signal))) break;
+        if (!(await this.gate.waitForNext(this.signal, () => !running.size)))
+          break;
         // Serialize claims so sessions never contend for the same queue row.
         const claim = await api.claimNextGeneration();
         if (!claim) {
@@ -178,6 +179,7 @@ export class GenerationBatch {
         const task = execute(job).finally(() => {
           this.active--;
           running.delete(task);
+          if (!running.size) this.gate.onIdle();
         });
         running.add(task);
       }
@@ -191,6 +193,7 @@ export class GenerationBatch {
       // Keep the shared server alive through every save and cleanup, even
       // after a claim error, a graceful stop, or an interrupt.
       await Promise.all(running);
+      if (this.gate.quitting) this.gate.stop();
       this.finishedAt = Date.now();
     }
   }

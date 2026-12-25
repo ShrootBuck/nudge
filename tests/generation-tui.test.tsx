@@ -167,14 +167,18 @@ test("stop drains claimed jobs and pause only gates new claims", async () => {
   });
   await claimed[1].promise;
   expect(batch.active).toBe(2);
-  batch.gate.togglePause();
+  batch.gate.toggleQuit();
   saves[0].resolve(saved);
   await Bun.sleep(0);
   expect(batch.active).toBe(1);
   expect(next).toHaveBeenCalledTimes(2);
-  batch.gate.togglePause();
+  batch.gate.toggleQuit();
   await claimed[2].promise;
-  batch.gate.stop();
+  batch.gate.togglePause();
+  batch.gate.toggleQuit();
+  batch.gate.toggleQuit();
+  expect(batch.gate.paused).toBe(true);
+  batch.gate.toggleQuit();
   saves[1].resolve({ ...saved, outcome: "unsolvable" });
   saves[2].resolve(saved);
   await work;
@@ -251,4 +255,42 @@ test("interrupting a claim in flight releases that exact claim without generatin
   expect(execute).not.toHaveBeenCalled();
   expect(fail.mock.calls).toEqual([[job.claimId, "interrupt"]]);
   expect(batch.active).toBe(0);
+});
+
+test("quitting an idle paused batch exits and a hard stop cannot be canceled", async () => {
+  const batch = new GenerationBatch(
+    { runCount: 3, parallel: 2 },
+    new AbortController().signal,
+  );
+  batch.gate.togglePause();
+  const work = batch.run(unexpected, {
+    claimNextGeneration: unexpected,
+    executeProblemGeneration: unexpected,
+    failGeneration: unexpected,
+  });
+  batch.gate.toggleQuit();
+  await work;
+  batch.gate.toggleQuit();
+  expect(batch.gate.stopped).toBe(true);
+  expect(batch.gate.quitting).toBe(false);
+});
+
+test("pending quit offers cancellation while a job saves", async () => {
+  const batch = new GenerationBatch(
+    { runCount: 4, parallel: 2 },
+    new AbortController().signal,
+  );
+  const job = new GenerationJob(claim("A"));
+  job.transcriptUrl = "https://example.org/transcript";
+  batch.jobs.push(job);
+  batch.active = 1;
+  batch.gate.toggleQuit();
+  await using screen = await testRender(
+    <Monitor {...header} batch={batch} target="https://nudge.example" />,
+    { width: 105, height: 22 },
+  );
+  await screen.renderOnce();
+  const frame = screen.captureCharFrame();
+  expect(frame).toContain("q cancel quit");
+  expect(frame).toContain("Finishing");
 });
