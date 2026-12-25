@@ -8,9 +8,9 @@
         "@base-ui/react": "^1.9.0",
         "@fontsource/commit-mono": "^5.3.0",
         "@fontsource/inter": "^5.3.2",
-        "@opencode/cli": "2.6.6",
-        "@opencode/client": "2.6.6",
-        "@opencode/plugin": "2.6.6",
+        "@opencode/cli": "2.6.7",
+        "@opencode/client": "2.6.7",
+        "@opencode/plugin": "2.6.7",
         "@pierre/highlights": "^0.5.2",
         "@pierre/words": "^0.3.0",
         "@posthog/nextjs-config": "^1.14.0",
@@ -355,43 +355,43 @@
 
     "@npmcli/run-script": ["@npmcli/run-script@10.0.4", "", { "dependencies": { "@npmcli/node-gyp": "^5.0.0", "@npmcli/package-json": "^7.0.0", "@npmcli/promise-spawn": "^9.0.0", "node-gyp": "^12.1.0", "proc-log": "^6.0.0" } }, "sha512-mGUWr1uMnf0le2TwfOZY4SFxZGXGfm4Jtay/nwAa2FLNAKXUoUwaGwBMNH36UHPtinWfTSJ3nqFQr0091CxVGg=="],
 
-    "@opencode/ai": ["@opencode/ai@2.6.6", "", { "dependencies": { "@aws-sdk/credential-providers": "3.1057.0", "@opencode/schema": "2.6.6", "@smithy/eventstream-codec": "4.2.14", "@smithy/util-utf8": "4.2.2", "@standard-schema/spec": "1.1.0", "aws4fetch": "1.0.20", "effect": "4.1.0", "google-auth-library": "10.9.1" } }, "sha512-T3CuIWDhlHQRhd1fren5mpwX9q4SJhug4HIyAKj/aHKt5182OWKXVCVtyptIhxP+oc1GBHYXceQb/AONx2OgQg=="],
+    "@opencode/ai": ["@opencode/ai@2.6.7", "", { "dependencies": { "@aws-sdk/credential-providers": "3.1057.0", "@opencode/schema": "2.6.7", "@smithy/eventstream-codec": "4.2.14", "@smithy/util-utf8": "4.2.2", "@standard-schema/spec": "1.1.0", "aws4fetch": "1.0.20", "effect": "4.1.0", "google-auth-library": "10.9.1" } }, "sha512-/WOwfBh9Hh6q7Vdi6J/GCGkVYwwKcCLbMBV/EMimfXs31bZADdjV/L1HR3e/SMO/no+bdswH/AP/M4XOT/M2dQ=="],
 
-    "@opencode/cli": ["@opencode/cli@2.6.6", "", { "optionalDependencies": { "@opencode/cli-darwin-arm64": "2.6.6", "@opencode/cli-darwin-x64": "2.6.6", "@opencode/cli-darwin-x64-baseline": "2.6.6", "@opencode/cli-linux-arm64": "2.6.6", "@opencode/cli-linux-arm64-musl": "2.6.6", "@opencode/cli-linux-x64": "2.6.6", "@opencode/cli-linux-x64-baseline": "2.6.6", "@opencode/cli-linux-x64-baseline-musl": "2.6.6", "@opencode/cli-linux-x64-musl": "2.6.6", "@opencode/cli-windows-arm64": "2.6.6", "@opencode/cli-windows-x64": "2.6.6", "@opencode/cli-windows-x64-baseline": "2.6.6" }, "os": [ "linux", "win32", "darwin", ], "cpu": [ "x64", "arm64", ], "hasInstallScript": true, "bin": { "opencode": "bin/opencode.exe", "opencode2": "bin/opencode.exe" } }, "sha512-G+Wo5gYbI4NDi8pYgwHONLvk9mAjy15QH4rOjP55wNcjMEJrOx+oqC6hJN5Zvui9ZVZ9tVxE3QqIa9/4SQ3AtQ=="],
+    "@opencode/cli": ["@opencode/cli@2.6.7", "", { "optionalDependencies": { "@opencode/cli-darwin-arm64": "2.6.7", "@opencode/cli-darwin-x64": "2.6.7", "@opencode/cli-darwin-x64-baseline": "2.6.7", "@opencode/cli-linux-arm64": "2.6.7", "@opencode/cli-linux-arm64-musl": "2.6.7", "@opencode/cli-linux-x64": "2.6.7", "@opencode/cli-linux-x64-baseline": "2.6.7", "@opencode/cli-linux-x64-baseline-musl": "2.6.7", "@opencode/cli-linux-x64-musl": "2.6.7", "@opencode/cli-windows-arm64": "2.6.7", "@opencode/cli-windows-x64": "2.6.7", "@opencode/cli-windows-x64-baseline": "2.6.7" }, "os": [ "linux", "win32", "darwin", ], "cpu": [ "x64", "arm64", ], "hasInstallScript": true, "bin": { "opencode": "bin/opencode.exe", "opencode2": "bin/opencode.exe" } }, "sha512-T+EDqxKaa84+A3nfkIGPg6V6GTpHe8lCbeSGCMDELCbX3D9B+IzOW4+i9diM8sOx45HVUWwgrtdYBTQQz3cTkA=="],
 
-    "@opencode/cli-darwin-arm64": ["@opencode/cli-darwin-arm64@2.6.6", "", { "os": "darwin", "cpu": "arm64" }, "sha512-GLOV/hcst/74FYx4Zmc+RsZpmhs5pMxRhW43pl53cP+PyVZRMBfBjT6w1KVq7g1wzuxNiA2nzIAXyVdWg05PMw=="],
+    "@opencode/cli-darwin-arm64": ["@opencode/cli-darwin-arm64@2.6.7", "", { "os": "darwin", "cpu": "arm64" }, "sha512-mgAUxpX7mVpQRyMUaEFw2/bZI6GiVSr56aCCEShJGHRB+AYIG9bZhj/+v4VCITClBbUVKxu8PV1Q6F2tWAYtHw=="],
 
-    "@opencode/cli-darwin-x64": ["@opencode/cli-darwin-x64@2.6.6", "", { "os": "darwin", "cpu": "x64" }, "sha512-KHHNiGzj5qJ0s1mV7SzM5HnaKL1zw2lGe3Sgox0wxXCn224EZ+abfstD3k7cE5UjNTuc1elDFIFxC+ae1V/u6g=="],
+    "@opencode/cli-darwin-x64": ["@opencode/cli-darwin-x64@2.6.7", "", { "os": "darwin", "cpu": "x64" }, "sha512-co0JHA+WZ+C+/0DY4kt15R5+IVCOPWLJZO/nlOef4NxoKC6w7q7Ljq9YykTpQfN2jcsNTLUaxjF1vs+i3+ZACg=="],
 
-    "@opencode/cli-darwin-x64-baseline": ["@opencode/cli-darwin-x64-baseline@2.6.6", "", { "os": "darwin", "cpu": "x64" }, "sha512-LjGRSlpx/SO2Vj2yF9wzrO5Kjco8JGiICxxRGHiD+fAuYFODHnk9OZaicMEt4YtXYZVj6U4o/uleH11DwMmrdg=="],
+    "@opencode/cli-darwin-x64-baseline": ["@opencode/cli-darwin-x64-baseline@2.6.7", "", { "os": "darwin", "cpu": "x64" }, "sha512-OninPXgdL/9Dl5TYxPAC7LNoG4oyUUycE7+nJnsF3IvO9ahh8ZWfHxdOE8lRdI8X8Ylqmd7YzGg+PZgbXHSPZw=="],
 
-    "@opencode/cli-linux-arm64": ["@opencode/cli-linux-arm64@2.6.6", "", { "os": "linux", "cpu": "arm64" }, "sha512-fRVjNMeXr2wWKay90Zb31FAZQmTawM3Izwd3jOMA/FB2cF1zqfHd9ScaC6udfoay2drUxFhXqHGzj4y7P7OcrQ=="],
+    "@opencode/cli-linux-arm64": ["@opencode/cli-linux-arm64@2.6.7", "", { "os": "linux", "cpu": "arm64" }, "sha512-AorHS/AjYMOe28JI/EWBVpNLf7eQSMpU8sGf8rK8SENixtiKGtYxPRGdwPvNUVtyf+5tuVgiwmmOiZdiS4K1Ug=="],
 
-    "@opencode/cli-linux-arm64-musl": ["@opencode/cli-linux-arm64-musl@2.6.6", "", { "os": "linux", "cpu": "arm64" }, "sha512-gSNrf6eq5YWE7jVZZDBdVINYX6JJqttOZthcg2TBUHuT2JN/lXKuXYO7+G8Yqj8Xtjw35+cE1dqseHx8iOlOSA=="],
+    "@opencode/cli-linux-arm64-musl": ["@opencode/cli-linux-arm64-musl@2.6.7", "", { "os": "linux", "cpu": "arm64" }, "sha512-aaxMWZWm2PZh0KUl6t7axEIiUkGIR/zWtsw/j/l/bxl7Ofp8Gdfrc0Xlt+wYF8LlDr9YS8TVGTGxQr/CK5QvAw=="],
 
-    "@opencode/cli-linux-x64": ["@opencode/cli-linux-x64@2.6.6", "", { "os": "linux", "cpu": "x64" }, "sha512-Hf7kfkEGVWB4DVRNYoVuGv6kGZXOeRmyeQQEoRJC1Y8ucGrxjlrdIg5TH8ovSnjq1v/y3PBG3lQolvMNbyVjwA=="],
+    "@opencode/cli-linux-x64": ["@opencode/cli-linux-x64@2.6.7", "", { "os": "linux", "cpu": "x64" }, "sha512-4pfpm0qmYurFPWJe30ev/hw6BTub0mgdLkBgqukTsQxwOh/DIF0erJsB0mSbT6VSMJS8i/ZyHlMOQVAvSfbvRA=="],
 
-    "@opencode/cli-linux-x64-baseline": ["@opencode/cli-linux-x64-baseline@2.6.6", "", { "os": "linux", "cpu": "x64" }, "sha512-tzhBmvOjF2LAA1L8/3Pv3ReIJ1fqVKnEUvNHMhPP93bx+rrq7DVr/uq2hfcZQsElpvKo7V0BHet4kHCVczTlUQ=="],
+    "@opencode/cli-linux-x64-baseline": ["@opencode/cli-linux-x64-baseline@2.6.7", "", { "os": "linux", "cpu": "x64" }, "sha512-Eyx9g0Exkm1EukCL8FWOSwBVfuNxOUHBJz/hsJjizjj+oBD86utXfJ8cs9ucGoJ+vippZe3UfqFSaQS6+39RmA=="],
 
-    "@opencode/cli-linux-x64-baseline-musl": ["@opencode/cli-linux-x64-baseline-musl@2.6.6", "", { "os": "linux", "cpu": "x64" }, "sha512-DFSoRqegM3+O1e5q9zBQWHH3ERm0xuTjXAve4J4pNS96VXVQ3IlRUzPs+J5n9Lniu/GfWRG3cZFNENFPhc3ZPQ=="],
+    "@opencode/cli-linux-x64-baseline-musl": ["@opencode/cli-linux-x64-baseline-musl@2.6.7", "", { "os": "linux", "cpu": "x64" }, "sha512-+JXUrxyWnk0iGQNudRRuj9kxAtBEMGCJgJr3noN3nwjUh83zHaxrqWHgFME/wpSrQbkHpSth7Gnv5u2QwZvuUQ=="],
 
-    "@opencode/cli-linux-x64-musl": ["@opencode/cli-linux-x64-musl@2.6.6", "", { "os": "linux", "cpu": "x64" }, "sha512-65LmE4FefXfQicx7/tAWLFZ6n+zx9Ib/9hEEo6wcOwQCKHlUPQ/jMqdy5IjXWs0HtHZeapn/4vzfa5BdU1STWA=="],
+    "@opencode/cli-linux-x64-musl": ["@opencode/cli-linux-x64-musl@2.6.7", "", { "os": "linux", "cpu": "x64" }, "sha512-zRJIPBfLCuOsGX0NKk3A6miu+s/Q1zpFGKU0v5ZKQSj70pkV5Zo8OJVQMTfNhQj6z9RPQg7yQbTp7M3xbFwGBQ=="],
 
-    "@opencode/cli-windows-arm64": ["@opencode/cli-windows-arm64@2.6.6", "", { "os": "win32", "cpu": "arm64" }, "sha512-RItKExmmTQ8uwgEXUL4n5DO1qq+PAzYnNp4zL+6m7lH6Fj6KGsjVxI+cQF19woEp144zw0tKISxKl9LoA2G7aQ=="],
+    "@opencode/cli-windows-arm64": ["@opencode/cli-windows-arm64@2.6.7", "", { "os": "win32", "cpu": "arm64" }, "sha512-gcRJzo5ijEy67uIDvg8/V1rLeZfE1vKJUQvmkmebjAZ+Exkk0qwYUv3MCRN+AWGZHLalP5plBfreH8TLF9CR1Q=="],
 
-    "@opencode/cli-windows-x64": ["@opencode/cli-windows-x64@2.6.6", "", { "os": "win32", "cpu": "x64" }, "sha512-PGGyLji6i8ZIsHosbWNr0fTdqwNJ29O/R+H1Y0UZmev0aev/oc/l3YmFxTjT1RU7GH+haIrzBgc03Ag6eBn3GA=="],
+    "@opencode/cli-windows-x64": ["@opencode/cli-windows-x64@2.6.7", "", { "os": "win32", "cpu": "x64" }, "sha512-GcyU7j+4Q8SWX3unm+/15bhkp2e82zMCCzvdGmG5zKze8OoqFB4UDuElAtQDwLVEPezRTOd1kTsw5kGzkyQsFg=="],
 
-    "@opencode/cli-windows-x64-baseline": ["@opencode/cli-windows-x64-baseline@2.6.6", "", { "os": "win32", "cpu": "x64" }, "sha512-TD/b/2Vqe42fNg9pNMbFwKXj9AjLnNOWBVi9EYTbsJxuO3M4PWYZzuWvNIyAGwbpf/907VvEsUcEfg5p6e+KQA=="],
+    "@opencode/cli-windows-x64-baseline": ["@opencode/cli-windows-x64-baseline@2.6.7", "", { "os": "win32", "cpu": "x64" }, "sha512-wbskb9LVWtXWLuyiL3G3SFfGY+U5UNkJQUcnAKLUFTZlRD+5yGei1woTp52zquZ+f1OUZQbzhAEclFU71gx45A=="],
 
-    "@opencode/client": ["@opencode/client@2.6.6", "", { "dependencies": { "@opencode/protocol": "2.6.6", "@opencode/schema": "2.6.6" }, "peerDependencies": { "effect": "4.1.0", "solid-js": ">=1.9.0" }, "optionalPeers": ["effect", "solid-js"] }, "sha512-m8X7AxB2ec/REbpHGnpalZPgzWJSgZzraGOkcza9kOObZLYcn/4VOZTzqILIe7sXXnjvxsVxeWyp0EGpMYTNNA=="],
+    "@opencode/client": ["@opencode/client@2.6.7", "", { "dependencies": { "@opencode/protocol": "2.6.7", "@opencode/schema": "2.6.7" }, "peerDependencies": { "effect": "4.1.0", "solid-js": ">=1.9.0" }, "optionalPeers": ["effect", "solid-js"] }, "sha512-fNna0WhAGtfW6PTRwFM469bhlXDzK5JbXWQTCTVa5lJBYIEWr/fbSdeS9a2AVfXbUdD0KeD5e+0TQY5iVNhjmA=="],
 
-    "@opencode/plugin": ["@opencode/plugin@2.6.6", "", { "dependencies": { "@ai-sdk/provider": "3.0.19", "@opencode/ai": "2.6.6", "@opencode/client": "2.6.6", "@opencode/protocol": "2.6.6", "@opencode/schema": "2.6.6", "@opencode/util": "2.6.6", "effect": "4.1.0" }, "peerDependencies": { "@opencode/theme": "2.6.6", "@opentui/core": ">=0.8.0", "@opentui/solid": ">=0.8.0", "solid-js": ">=1.9.0" }, "optionalPeers": ["@opencode/theme", "@opentui/core", "@opentui/solid", "solid-js"] }, "sha512-rjt2nYj3C1dBZGPTzgrdYE4gcaJGRgYeIQo8G2mZGhOXnGHkiC1JB1XhQRzCfiKXR0THM0cvLBnLU1zzx6ejfA=="],
+    "@opencode/plugin": ["@opencode/plugin@2.6.7", "", { "dependencies": { "@ai-sdk/provider": "3.0.19", "@opencode/ai": "2.6.7", "@opencode/client": "2.6.7", "@opencode/protocol": "2.6.7", "@opencode/schema": "2.6.7", "@opencode/util": "2.6.7", "effect": "4.1.0" }, "peerDependencies": { "@opencode/theme": "2.6.7", "@opentui/core": ">=0.8.0", "@opentui/solid": ">=0.8.0", "solid-js": ">=1.9.0" }, "optionalPeers": ["@opencode/theme", "@opentui/core", "@opentui/solid", "solid-js"] }, "sha512-oaUwbLi08Z20C5h7dMiwRS+VTRkE6iWk4ib2aPaUklMLzQ/BGIM3XF1di/RWt1JZXWQM9rzw1hQQkZv9LS9ILw=="],
 
-    "@opencode/protocol": ["@opencode/protocol@2.6.6", "", { "dependencies": { "@opencode/schema": "2.6.6", "effect": "4.1.0" } }, "sha512-v8oXcPVwGex6rbBZe8ds2imRK/1YS8ffPF7xH50AJ2LlfKQkPRB89WjAk8nxzw9qAEeL/0zVaVTxrx5ejE8TFA=="],
+    "@opencode/protocol": ["@opencode/protocol@2.6.7", "", { "dependencies": { "@opencode/schema": "2.6.7", "effect": "4.1.0" } }, "sha512-RG/QTyeAax5sHiHyJpkhboiSHOxcrFGbMgHUGAWpLwkfcFZkBLIm2d0/sefzDb1BMyEnkltj7AOXeE4oOUBc8Q=="],
 
-    "@opencode/schema": ["@opencode/schema@2.6.6", "", { "dependencies": { "@standard-schema/spec": "1.1.0", "effect": "4.1.0" } }, "sha512-WafLKvbQoS/3aaVeWvpr1OiJ4bExPzv8BNov4eb3UwLthEr6VYbV6CKi9DiY1YwKLmNCOdC2G0xET9dC7adUaQ=="],
+    "@opencode/schema": ["@opencode/schema@2.6.7", "", { "dependencies": { "@standard-schema/spec": "1.1.0", "effect": "4.1.0" } }, "sha512-kxcds3f+0CW9Xq1muuxgroPVezREYdsEpi8mixQTXaoebEwO/1/6zDIkRq3O7DPokyYGkVkFyTz1FMbtbrDXUQ=="],
 
-    "@opencode/util": ["@opencode/util@2.6.6", "", { "dependencies": { "@effect/platform-node": "4.1.0", "@effect/platform-node-shared": "4.1.0", "@npmcli/arborist": "9.4.0", "@npmcli/config": "10.8.1", "cross-spawn": "7.1.2", "effect": "4.1.0", "glob": "13.0.5", "mime-types": "3.0.2", "minimatch": "10.2.5", "npm-package-arg": "13.0.2", "open": "11.0.4", "pacote": "21.5.1" } }, "sha512-LcXk63FsXq2JLItNDiiAz0M5f7I4XnmofxDhje3NjG/YiI7tX9sGuC7Z+ajoUvAQCJv1+JrHgCi3MvNuGQXxwg=="],
+    "@opencode/util": ["@opencode/util@2.6.7", "", { "dependencies": { "@effect/platform-node": "4.1.0", "@effect/platform-node-shared": "4.1.0", "@npmcli/arborist": "9.4.0", "@npmcli/config": "10.8.1", "cross-spawn": "7.1.2", "effect": "4.1.0", "glob": "13.0.5", "mime-types": "3.0.2", "minimatch": "10.2.5", "npm-package-arg": "13.0.2", "open": "11.0.4", "pacote": "21.5.1" } }, "sha512-BXmE6y2A5d53dJlyUhOP4AqMfLhOdThbfiV+yr8vmFLlRlxW8iiLqhPRBzWRo/TfFp48LTXPKWRFRt+nD6CtRw=="],
 
     "@opentui/core": ["@opentui/core@0.9.18", "", { "dependencies": { "bun-ffi-structs": "0.3.1", "diff": "9.0.0", "string-width": "7.2.0" }, "optionalDependencies": { "@opentui/core-darwin-arm64": "0.9.18", "@opentui/core-darwin-x64": "0.9.18", "@opentui/core-linux-arm64": "0.9.18", "@opentui/core-linux-arm64-musl": "0.9.18", "@opentui/core-linux-x64": "0.9.18", "@opentui/core-linux-x64-musl": "0.9.18", "@opentui/core-win32-arm64": "0.9.18", "@opentui/core-win32-x64": "0.9.18" }, "peerDependencies": { "web-tree-sitter": "0.25.10" } }, "sha512-PNobMLT9hRgZdVfQA5+tPX6+65c85dikrcFmHvS78+hXnuYMTAJWbmEFBDK8YXTiMwtLze0Sq7uuqh6i65nbJw=="],
 
