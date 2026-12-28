@@ -164,12 +164,7 @@ async function getHomePageData({
   cacheTag(PROBLEM_LIST_TAG);
 
   const where = buildProblemFilters({ query, tags, minRating, maxRating });
-  const [totalCount, verifiedCount] = await Promise.all([
-    prisma.problem.count({ where }),
-    prisma.problem.count({
-      where: { AND: [where, { reviewStatus: "VERIFIED" }] },
-    }),
-  ]);
+  const totalCount = await prisma.problem.count({ where });
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const safePage = totalCount === 0 ? 1 : Math.min(page, totalPages);
@@ -195,7 +190,6 @@ async function getHomePageData({
     safePage,
     totalCount,
     totalPages,
-    verifiedCount,
   };
 }
 
@@ -243,13 +237,11 @@ async function Catalog({ searchParams }: CatalogPageProps) {
     [minRating, maxRating] = [maxRating, minRating];
   }
 
-  const [
-    { problems, safePage, totalCount, totalPages, verifiedCount },
-    availableTags,
-  ] = await Promise.all([
-    getHomePageData({ page, query, tags, minRating, maxRating, sort }),
-    getAvailableProblemTags(),
-  ]);
+  const [{ problems, safePage, totalCount, totalPages }, availableTags] =
+    await Promise.all([
+      getHomePageData({ page, query, tags, minRating, maxRating, sort }),
+      getAvailableProblemTags(),
+    ]);
 
   if (safePage !== page) {
     redirect(buildPageUrl(params, safePage));
@@ -296,14 +288,10 @@ async function Catalog({ searchParams }: CatalogPageProps) {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-end gap-x-8 gap-y-4">
-            <dl className="grid grid-cols-[5.5rem_3rem] gap-4">
+            <dl>
               <Stat
                 label={activeFilterCount ? "Matching" : "Problems"}
                 value={totalCount.toLocaleString("en-US")}
-              />
-              <Stat
-                label="Verified"
-                value={verifiedCount.toLocaleString("en-US")}
               />
             </dl>
             <LuckyButton pickAction={pickProblem} disabled={totalCount === 0} />
