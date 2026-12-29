@@ -215,6 +215,8 @@ describe.skipIf(!process.env.TEST_OPENCODE_RUNTIME)(
           calls.map((part) => part.type === "tool" && part.state.status),
         ).toEqual(["error", "completed"]);
         expect(requests).toHaveLength(3);
+        // Each call reports 10 input tokens and 5 generated tokens.
+        expect(usage.total).toBe(15);
         expect(JSON.stringify(requests[0].messages)).toContain(
           "Nudge test instruction",
         );

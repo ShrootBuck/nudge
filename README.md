@@ -43,6 +43,6 @@ bun run opencode:next -- --dry-run       # Check config and preview only
 bun run opencode:next -- 10 --plain      # Stream logs in a terminal
 ```
 
-The dashboard follows the newest active job. Select a job with **↑ / ↓** or a click, scroll its activity with **Page Up / Page Down**, and press **End** to follow live work again. The progress bar counts finished attempts. Token counts update as OpenCode reports usage.
+The dashboard follows the newest active job. Select a job with **↑ / ↓** or a click, scroll its activity with **Page Up / Page Down**, and press **End** to follow live work again. The progress bar counts finished attempts. New runs count output and reasoning tokens across the entire OpenCode session. On `/data`, older writeups retain their original counts, including input and cache usage, until a replacement is published.
 
 Press **p** to pause or resume new claims, **q** to finish claimed jobs and exit, or **Ctrl+C** to interrupt. When the dashboard closes, a single generation prints its result and links. Larger batches print a summary plus any warnings and errors. Use `--plain` for per-job output. If a result upload fails after retries, run the printed `opencode:resume` command to upload the saved result.

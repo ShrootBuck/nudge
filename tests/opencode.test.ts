@@ -24,7 +24,7 @@ const session: SessionTransferData = {
     tokens: {
       input: 80,
       output: 20,
-      reasoning: 20,
+      reasoning: 7,
       cache: { read: 30, write: 10 },
     },
   },
@@ -82,7 +82,7 @@ describe("OpenCode V2 generation", () => {
     expect(config.agents?.["nudge-generation"]).not.toHaveProperty("model");
   });
 
-  test("reads validated tool output and counts the whole session including cached tokens", () => {
+  test("reads validated tool output and counts only output and reasoning across the session", () => {
     expect(
       toStructuredResponse({
         ...responseOptions,
@@ -98,8 +98,18 @@ describe("OpenCode V2 generation", () => {
       finishReason: "stop",
       nativeFinishReason: "tool-calls",
       providerName: "OpenAI via OpenCode",
-      totalTokens: 160,
+      totalTokens: 27,
     });
+  });
+
+  test("input and cache activity alone count as zero generated tokens", () => {
+    const inputOnly = structuredClone(session);
+    inputOnly.info.tokens.output = 0;
+    inputOnly.info.tokens.reasoning = 0;
+    expect(
+      toStructuredResponse({ ...responseOptions, session: inputOnly })
+        .totalTokens,
+    ).toBe(0);
   });
 
   test("does not treat plain JSON text as a schema-validated submission", () => {

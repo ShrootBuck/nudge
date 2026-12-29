@@ -122,13 +122,8 @@ function describeError(error: unknown): string {
   return String(error);
 }
 
-function totalTokenCount(tokens: TokenUsageInfo) {
-  const total =
-    tokens.input +
-    tokens.output +
-    tokens.reasoning +
-    tokens.cache.read +
-    tokens.cache.write;
+function generatedTokenCount(tokens: TokenUsageInfo) {
+  const total = tokens.output + tokens.reasoning;
   return Number.isSafeInteger(total) && total >= 0 ? total : null;
 }
 
@@ -161,7 +156,7 @@ async function watchSession(
         onIdle();
         break;
       case "session.usage.updated": {
-        const total = totalTokenCount(event.data.tokens);
+        const total = generatedTokenCount(event.data.tokens);
         if (total !== null) report({ type: "tokens", total });
         break;
       }
@@ -244,7 +239,7 @@ export function toStructuredResponse({
     finishReason: "stop",
     nativeFinishReason: message.rawFinish?.trim() || message.finish || null,
     providerName: `${providerName?.trim() || message.model.providerID} via OpenCode`,
-    totalTokens: totalTokenCount(session.info.tokens),
+    totalTokens: generatedTokenCount(session.info.tokens),
   };
 }
 
