@@ -15,6 +15,10 @@ import {
 import { cn, ratingRank } from "@/lib/utils";
 
 const number = new Intl.NumberFormat("en-US");
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
 
 type Filter =
   | { kind: "rating"; rating: number | null }
@@ -146,7 +150,7 @@ export function ModelBreakdown({
               ratingSummary(total, selectedRating.rating)
             ) : (
               <>
-                {models.length} {models.length === 1 ? "model" : "models"}
+                {models.length} {models.length === 1 ? "variant" : "variants"}
               </>
             )}
           </p>
@@ -167,55 +171,82 @@ export function ModelBreakdown({
               </th>
               <th scope="col" className="py-2 font-medium">
                 Problems
+                <span className="block sm:hidden">Share</span>
+              </th>
+              <th
+                scope="col"
+                className="hidden py-2 pl-4 font-medium sm:table-cell"
+              >
+                Share
               </th>
               <th scope="col" className="py-2 pl-4 font-medium">
-                Share
+                Tokens
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {models.map(({ name, count }) => (
-              <tr
-                key={name}
-                className={cn(
-                  "relative hover:bg-muted/50",
-                  selectedModel?.name === name &&
-                    "bg-brand/15 hover:bg-brand/20",
-                )}
-              >
-                <th
-                  scope="row"
-                  className="py-3 pr-2 text-left font-medium wrap-anywhere sm:w-3/4 sm:pr-6"
+            {models.map(({ name, count, tokens, countedProblems }) => {
+              const [model, effort] = name.split(/ (?=\([^()]+\)$)/);
+              const share = formatShare(count, total);
+              return (
+                <tr
+                  key={name}
+                  className={cn(
+                    "relative hover:bg-muted/50",
+                    selectedModel?.name === name &&
+                      "bg-brand/15 hover:bg-brand/20",
+                  )}
                 >
-                  <div className="sm:grid sm:grid-cols-[36%_1fr] sm:items-center sm:gap-4">
-                    <button
-                      type="button"
-                      aria-pressed={selectedModel?.name === name}
-                      aria-controls="ratings-chart"
-                      className="text-left after:absolute after:inset-0"
-                      onClick={(event) => {
-                        const active = selectedModel?.name === name;
-                        setFilter(active ? undefined : { kind: "model", name });
-                        if (!active && event.detail > 0) {
-                          chart.current?.scrollIntoView({ block: "nearest" });
-                        }
-                      }}
-                    >
-                      {name}
-                    </button>
-                    <span
-                      aria-hidden="true"
-                      className="hidden h-2 min-w-px rounded-full bg-brand sm:block"
-                      style={{ width: `${(100 * count) / models[0].count}%` }}
-                    />
-                  </div>
-                </th>
-                <td className="font-mono">{number.format(count)}</td>
-                <td className="pl-4 font-mono text-muted-foreground">
-                  {formatShare(count, total)}
-                </td>
-              </tr>
-            ))}
+                  <th
+                    scope="row"
+                    className="py-3 pr-2 text-left font-medium wrap-anywhere sm:w-[64%] sm:pr-6"
+                  >
+                    <div className="sm:grid sm:grid-cols-[minmax(14rem,45%)_1fr] sm:items-center sm:gap-4">
+                      <button
+                        type="button"
+                        aria-pressed={selectedModel?.name === name}
+                        aria-controls="ratings-chart"
+                        className="text-left after:absolute after:inset-0"
+                        onClick={(event) => {
+                          const active = selectedModel?.name === name;
+                          setFilter(
+                            active ? undefined : { kind: "model", name },
+                          );
+                          if (!active && event.detail > 0) {
+                            chart.current?.scrollIntoView({ block: "nearest" });
+                          }
+                        }}
+                      >
+                        {model}
+                        {effort && (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            {effort}
+                          </span>
+                        )}
+                      </button>
+                      <span
+                        aria-hidden="true"
+                        className="hidden h-2 min-w-px rounded-full bg-brand sm:block"
+                        style={{ width: `${(100 * count) / models[0].count}%` }}
+                      />
+                    </div>
+                  </th>
+                  <td className="font-mono">
+                    {number.format(count)}
+                    <span className="block text-xs text-muted-foreground sm:hidden">
+                      {share}
+                    </span>
+                  </td>
+                  <td className="hidden pl-4 font-mono text-muted-foreground sm:table-cell">
+                    {share}
+                  </td>
+                  <td className="pl-4 font-mono">
+                    {countedProblems ? compact.format(tokens) : "—"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </section>

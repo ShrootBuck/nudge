@@ -2,25 +2,46 @@ type ProblemGroup = {
   generatedByDisplayName: string | null;
   generatedByModel: string | null;
   rating: number | null;
-  _count: { _all: number };
+  _count: { _all: number; generationTotalTokens: number };
+  _sum: { generationTotalTokens: number | null };
 };
 
+type ModelStats = {
+  count: number;
+  tokens: number;
+  countedProblems: number;
+};
+
+function addGroup(
+  models: Map<string, ModelStats>,
+  name: string,
+  group: ProblemGroup,
+) {
+  const stats = models.get(name) ?? {
+    count: 0,
+    tokens: 0,
+    countedProblems: 0,
+  };
+  stats.count += group._count._all;
+  stats.tokens += group._sum.generationTotalTokens ?? 0;
+  stats.countedProblems += group._count.generationTotalTokens;
+  models.set(name, stats);
+}
+
 export function summarizeProblems(groups: ProblemGroup[]) {
-  const totals = new Map<string, number>();
-  const ratings = new Map<number | null, Map<string, number>>();
+  const totals = new Map<string, ModelStats>();
+  const ratings = new Map<number | null, Map<string, ModelStats>>();
 
   for (const group of groups) {
-    // Generation appends the reasoning setting in parentheses. The same model
-    // can have several settings, provider IDs, or no ID on older writeups.
+    // Keep the effort suffix in the label used for grouping and filtering.
     const name =
-      group.generatedByDisplayName?.trim().replace(/ \([^()]+\)$/, "") ||
+      group.generatedByDisplayName?.trim() ||
       group.generatedByModel?.trim() ||
       "Unknown";
-    const count = group._count._all;
-    const models = ratings.get(group.rating) ?? new Map<string, number>();
-    models.set(name, (models.get(name) ?? 0) + count);
+    const models = ratings.get(group.rating) ?? new Map<string, ModelStats>();
+    addGroup(models, name, group);
     ratings.set(group.rating, models);
-    totals.set(name, (totals.get(name) ?? 0) + count);
+    addGroup(totals, name, group);
   }
 
   return {
@@ -32,8 +53,8 @@ export function summarizeProblems(groups: ProblemGroup[]) {
   };
 }
 
-function breakdown(counts: Map<string, number>) {
-  const models = Array.from(counts, ([name, count]) => ({ name, count }));
+function breakdown(counts: Map<string, ModelStats>) {
+  const models = Array.from(counts, ([name, stats]) => ({ name, ...stats }));
   models.sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"),
   );
