@@ -12,6 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - When I ask to change the model or reasoning level in this project, assume I mean Nudge's AI configuration in `nudge.config.json`, unless I explicitly say this chat or Codex lol.
 - Before changing Nudge's model or reasoning level, run `bun run models <provider>/<model>` to verify that the model is Nudge-compatible and supports the requested variant. Use the CLI output to confirm the model ID and variant in `nudge.config.json`.
 
+## ui-sdk
+
+Before using ui-sdk, follow the `ui-sdk` skill if installed and read `node_modules/@ui-sdk/react/docs/llms.txt`. When building a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `rendering.md` in the same directory.
+
 ## Database changes and deployment
 
 [Coolify](https://coolify.zaydkrunz.com) is the source of truth for Nudge's production settings, secrets, storage, scheduled jobs, health checks and deployment history. Check the live application before deploying. Keep configuration values out of Markdown. The [Dockerfile](Dockerfile) and [startup script](scripts/start-production.sh) define how the app starts.
